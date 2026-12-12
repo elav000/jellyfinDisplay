@@ -17,7 +17,7 @@ from starlette.websockets import WebSocket, WebSocketDisconnect
 
 from . import jellyfin
 from .config import data_dir, read_json, write_json
-from .demo import demo_sessions
+from .demo import DEMO_AUDIO_DEVICE, demo_sessions
 from .glance import Glance, find_locations
 from .playback import Artwork, Devices
 from .services import Services
@@ -151,7 +151,10 @@ class Display:
         devices = self.devices.snapshot(self.status == "ready")
         for row in devices:
             if row["id"] == self.devices.selected and "playback" in row:
-                if artwork := self.selected_artwork():
+                if self.demo and row["id"] == DEMO_AUDIO_DEVICE:
+                    row["playback"]["artworkUrl"] = "/static/demo-cover.webp"
+                    row["playback"]["albumYear"] = 2024
+                elif artwork := self.selected_artwork():
                     row["playback"]["artworkUrl"] = f"/api/artwork/{artwork[0]}"
                 album_id = self.devices.current[row["id"]].get("albumId")
                 if year := self.album_years.get(album_id):

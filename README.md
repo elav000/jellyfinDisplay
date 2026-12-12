@@ -2,6 +2,8 @@
 
 A Raspberry Pi 4 touchscreen kiosk with two screens. **Jellyfin** follows one playback device at a time and shows its progress, with album covers for music when Jellyfin has them. **Services** checks the HTTP endpoints you choose from the Pi, including endpoints you reach over Tailscale. Display settings include the Jellyfin palette and Tumlo-inspired themes.
 
+![Jellyfin Display showing a sample track at 800 × 480, with album art, playback progress, and the clock.](docs/now-playing.png)
+
 ## Preview on macOS
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run this from the project directory.
@@ -63,3 +65,13 @@ To add another built-in screen, add its data collection in the Python backend an
 4. Log out and back in or reboot. The screen should open to Jellyfin setup. Check that the kiosk fills the screen, the touch targets register, and the display recovers after reconnecting to Tailscale. The last module choice is saved in Chromium’s kiosk profile.
 
 Check backend logs with `journalctl --user -u jellyfin-display.service -e`. After updating the project, run `uv sync --locked --python /usr/bin/python3` and `systemctl --user restart jellyfin-display.service`. To exit Chromium for troubleshooting, use Alt+F4 with a keyboard. To stop it launching next login, remove the kiosk line from `~/.config/labwc/autostart`.
+
+## Credits
+
+The optional palettes are adapted from the FastFrame theme presets used by Spotifast and its Tumlo fork. Spotifast also inspired the playback format badge. [Spotifast](https://github.com/crmne/spotifast) · [FastFrame](https://github.com/crmne/fastframe) · [Tumlo](https://github.com/elav000/tumlo)
+
+The README screenshot uses fictional playback data and cover art generated for the demo with OpenAI ImageGen.
+
+## License
+
+Jellyfin Display is licensed under the [MIT License](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) for the theme palettes.

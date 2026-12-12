@@ -4,6 +4,7 @@ from time import monotonic
 from .playback import TICKS_PER_SECOND
 
 STARTED = monotonic()
+DEMO_AUDIO_DEVICE = "demo-audio"
 
 
 def demo_sessions() -> list[dict]:
@@ -67,7 +68,7 @@ def demo_sessions() -> list[dict]:
             paused=True,
         ),
         session(
-            "demo-audio",
+            DEMO_AUDIO_DEVICE,
             "Desk Speakers",
             "Finamp",
             "Sam",
