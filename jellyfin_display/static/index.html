@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en" data-theme="original">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Jellyfin Display</title>
+  <link rel="stylesheet" href="/static/display.css">
+  <script src="/static/display.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><span id="brand-label">Jellyfin</span><span id="demo" class="badge" hidden>Demo</span></div>
+    <div class="top-actions">
+      <nav class="header-buttons" aria-label="Display controls">
+        <button id="devices-button" type="button">Devices</button>
+        <button id="modules-button" type="button">Modules</button>
+        <button id="settings-button" type="button">Settings</button>
+      </nav>
+      <div class="header-glance">
+        <button id="weather-button" class="weather-widget" type="button" hidden>
+          <span id="weather-symbol" aria-hidden="true"></span><span id="weather-temperature"></span>
+        </button>
+        <button id="clock-button" class="clock" aria-label="Show controls" type="button">
+          <time id="clock"></time>
+          <span id="analog-clock" class="analog-clock" aria-hidden="true" hidden>
+            <i class="clock-hour"></i><i class="clock-minute"></i><i class="clock-second"></i>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="jellyfin-screen">
+    <section id="playing" class="playing" aria-label="Now playing" hidden>
+      <div class="media">
+        <img id="album-art" class="album-art" alt="Album cover" hidden>
+        <div class="media-text">
+          <p id="kind" class="eyebrow"></p>
+          <h1 id="title"><span id="title-text" class="marquee-content"></span></h1>
+          <p id="subtitle" class="subtitle"><span id="subtitle-text" class="marquee-content"></span></p>
+        </div>
+      </div>
+    </section>
+    <section id="message" class="message">
+      <p id="message-kicker" class="eyebrow">Jellyfin Display</p>
+      <h1 id="message-title">Connecting to display</h1>
+      <p id="message-detail"></p>
+      <button id="message-action" class="primary" type="button" hidden></button>
+    </section>
+  </main>
+  <main id="services-screen" hidden>
+    <div class="services-heading">
+      <div><p class="eyebrow">Home network</p><h1>Services</h1></div>
+      <button class="primary" id="manage-services" type="button">Manage services</button>
+    </div>
+    <ul id="service-list" class="service-list"></ul>
+    <p id="no-services" class="muted" hidden>Add a NAS or container health URL to check whether the Pi can reach it.</p>
+  </main>
+
+  <footer class="foot">
+    <div class="device-footer"><span class="footer-icon" aria-hidden="true"></span><span id="footer-text">Jellyfin</span></div>
+    <div id="timeline" class="timeline" hidden>
+      <span id="elapsed"></span>
+      <progress id="progress" max="1" value="0" aria-label="Playback progress"></progress>
+      <span id="remaining"></span>
+    </div>
+    <div class="footer-details">
+      <span id="footer-status" class="status"></span>
+      <span id="stream-badge" class="stream-badge" hidden><span id="stream-format"></span><span id="stream-bitrate"></span></span>
+    </div>
+  </footer>
+
+  <dialog id="panel" aria-labelledby="panel-title">
+    <header class="panel-heading">
+      <h2 id="panel-title"></h2>
+      <button class="quiet" id="close-panel" type="button" autofocus>Close</button>
+    </header>
+    <div class="panel-scroll">
+      <section id="device-panel" hidden>
+        <p id="device-help" class="muted"></p>
+        <ul id="device-list" class="device-list"></ul>
+        <div id="device-actions" class="panel-actions" hidden>
+          <button id="pin-button" class="primary" type="button"></button>
+          <button id="rename-button" type="button">Rename device</button>
+        </div>
+      </section>
+      <section id="rename-panel" hidden>
+        <form id="rename-form">
+          <label class="field">Device nickname
+            <input id="device-nickname" maxlength="60" autocomplete="off" spellcheck="false">
+          </label>
+          <p class="muted">This name appears on this kiosk.</p>
+          <div class="panel-actions">
+            <button class="primary" type="submit">Save nickname</button>
+            <button id="reset-name" type="button" hidden>Use Jellyfin name</button>
+          </div>
+        </form>
+      </section>
+      <section id="module-panel" class="module-list" hidden></section>
+      <section id="settings-panel" hidden>
+        <h3>Theme</h3>
+        <div id="theme-list" class="theme-list"></div>
+        <div class="settings-footer">
+          <button id="cover-settings-button" type="button">Album cover</button>
+          <button id="title-scroll-settings-button" type="button">Title scrolling</button>
+          <button id="glance-settings-button" type="button">Clock &amp; weather</button>
+          <button id="connection-button" type="button">Jellyfin connection</button>
+        </div>
+      </section>
+      <section id="cover-panel" hidden>
+        <form id="cover-form" class="cover-form">
+          <div id="cover-preview" class="cover-preview" aria-label="Album cover preview">
+            <img id="preview-art" class="album-art" alt="Album cover preview" hidden>
+          </div>
+          <div class="slider-fields">
+            <label class="field">Image fit
+              <select id="cover-fit">
+                <option value="cover">Fill square</option>
+                <option value="contain">Show entire cover</option>
+              </select>
+            </label>
+            <label class="field">Corner radius <output id="cover-radius-value" for="cover-radius"></output>
+              <input id="cover-radius" type="range" min="0" max="40" step="1">
+            </label>
+            <label class="field">Edge softness <output id="cover-edge-value" for="cover-edge"></output>
+              <input id="cover-edge" type="range" min="0" max="32" step="1">
+            </label>
+            <div class="panel-actions">
+              <button id="cancel-cover" type="button">Cancel</button>
+              <button class="primary" type="submit">Save style</button>
+            </div>
+          </div>
+        </form>
+      </section>
+      <section id="title-scroll-panel" hidden>
+        <form id="title-scroll-form" class="slider-fields">
+          <label class="field">Scroll long titles
+            <select id="title-scroll-repeat">
+              <option value="once">Once</option>
+              <option value="twice">Twice</option>
+              <option value="continuous">Continuous</option>
+            </select>
+          </label>
+          <label class="field">Scroll speed <output id="title-scroll-speed-value" for="title-scroll-speed"></output>
+            <input id="title-scroll-speed" type="range" min="20" max="100" step="1">
+          </label>
+          <div class="panel-actions">
+            <button id="cancel-title-scroll" type="button">Cancel</button>
+            <button class="primary" type="submit">Save scrolling</button>
+          </div>
+        </form>
+      </section>
+      <section id="glance-panel" hidden>
+        <form id="glance-form">
+          <div class="glance-fields">
+            <label class="field">Clock style
+              <select id="clock-style">
+                <option value="12-hour">12-hour digital</option>
+                <option value="24-hour">24-hour digital</option>
+                <option value="analog">Analog</option>
+              </select>
+            </label>
+            <label class="field">Temperature
+              <select id="weather-unit">
+                <option value="F">Fahrenheit</option>
+                <option value="C">Celsius</option>
+              </select>
+            </label>
+          </div>
+          <div class="weather-search">
+            <label class="field">Weather city
+              <input id="weather-query" type="search" maxlength="100" placeholder="City or postal code" autocomplete="off">
+            </label>
+            <button id="search-weather" type="button">Find city</button>
+          </div>
+          <p id="weather-search-status" class="muted" aria-live="polite" hidden></p>
+          <ul id="weather-results" class="weather-results" aria-label="Matching cities" hidden></ul>
+          <div class="weather-choice">
+            <p id="weather-location" class="muted"></p>
+            <button id="clear-weather" type="button" hidden>Clear city</button>
+          </div>
+          <div class="glance-save">
+            <button class="primary" type="submit">Save clock &amp; weather</button>
+            <small>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></small>
+          </div>
+        </form>
+      </section>
+      <section id="setup-panel" hidden>
+        <p id="setup-result" class="muted" aria-live="polite"></p>
+        <form id="setup-form">
+          <label class="field">Jellyfin server URL
+            <input id="server-url" type="url" placeholder="https://jellyfin.example.ts.net" required maxlength="2048" spellcheck="false" autocapitalize="off">
+          </label>
+          <p class="muted">Enter the address the display can reach, including its port or base path.</p>
+          <label class="checkbox">
+            <input id="allow-admin" type="checkbox">
+            <span>Allow administrator sign-in <small>The saved token will have administrator access.</small></span>
+          </label>
+          <label class="checkbox">
+            <input id="shared-sessions" type="checkbox">
+            <span>See other users’ devices <small>Non-admin accounts need permission to control other users’ devices.</small></span>
+          </label>
+          <button class="primary" type="submit">Get Quick Connect code</button>
+        </form>
+        <div id="setup-wait" hidden>
+          <p id="setup-instructions">Requesting a Quick Connect code…</p>
+          <output id="setup-code" class="code" hidden></output>
+          <button id="cancel-setup" type="button">Cancel request</button>
+        </div>
+      </section>
+      <section id="manage-panel" hidden>
+        <form id="service-form" class="service-form">
+          <label class="field">Service name<input id="service-name" required maxlength="60" placeholder="Home NAS"></label>
+          <label class="field">Health URL<input id="service-url" type="url" required maxlength="2048" placeholder="http://my-nas:8080/health" autocapitalize="off" spellcheck="false"></label>
+          <button class="primary" type="submit">Add service</button>
+        </form>
+        <ul id="managed-services" class="device-list"></ul>
+      </section>
+      <p id="panel-error" class="error" role="alert" hidden></p>
+    </div>
+  </dialog>
+</body>
+</html>

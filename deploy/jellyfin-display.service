@@ -1,0 +1,13 @@
+[Unit]
+Description=Jellyfin Display kiosk backend
+
+[Service]
+Type=simple
+WorkingDirectory=%h/jellyfinDisplay
+ExecStart=%h/jellyfinDisplay/.venv/bin/python -m jellyfin_display
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=default.target
