@@ -18,8 +18,7 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
     playing: "Playing", paused: "Paused", idle: "Idle", offline: "Not reporting",
     unknown: "Unknown", stale: "Signal stale", ambiguous: "Multiple sessions",
   };
-  const kbpsFormat = new Intl.NumberFormat([], { maximumFractionDigits: 0 });
-  const mbpsFormat = new Intl.NumberFormat([], { maximumFractionDigits: 2 });
+  const sampleRateFormat = new Intl.NumberFormat([], { maximumFractionDigits: 2 });
 
   let snapshot = null;
   let online = false;
@@ -120,27 +119,15 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
     return hours ? `${hours}h ${minutes % 60}m` : `${minutes} min`;
   }
 
-  function bitrateLabel(play) {
-    if (!play.bitrate) return "";
-    if (play.type === "Music" || play.bitrate < 1000000) {
-      return `${play.videoBitrateOnly ? "Video " : ""}${kbpsFormat.format(play.bitrate / 1000)} kbps`;
-    }
-    return `${play.videoBitrateOnly ? "Video " : ""}${mbpsFormat.format(play.bitrate / 1000000)} Mbps`;
-  }
-
   function streamBadge(play = {}) {
     const depth = play.bitDepth;
-    const rate = play.sampleRate ? mbpsFormat.format(play.sampleRate / 1000) : "";
+    const rate = play.sampleRate ? sampleRateFormat.format(play.sampleRate / 1000) : "";
     const resolution = depth && rate ? `${depth}/${rate}` : [depth ? `${depth}-bit` : "", rate ? `${rate} kHz` : ""].filter(Boolean).join(" ");
     const format = [play.audioCodec?.toUpperCase(), resolution].filter(Boolean).join(" ") || play.diagnostics || "";
-    const bitrate = bitrateLabel(play);
-    text("#stream-format", format);
-    text("#stream-bitrate", bitrate);
-    $("#stream-format").hidden = !format;
-    $("#stream-bitrate").hidden = !bitrate;
     const badge = $("#stream-badge");
-    badge.hidden = !format && !bitrate;
-    badge.title = [play.audioCodec?.toUpperCase() || play.diagnostics, depth ? `${depth}-bit` : "", rate ? `${rate} kHz` : "", bitrate].filter(Boolean).join(" · ");
+    text("#stream-badge", format);
+    badge.hidden = !format;
+    badge.title = [play.audioCodec?.toUpperCase() || play.diagnostics, depth ? `${depth}-bit` : "", rate ? `${rate} kHz` : ""].filter(Boolean).join(" · ");
   }
 
   function renderProgress() {
@@ -221,7 +208,6 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
   function renderJellyfin() {
     const device = selectedDevice();
     text("#footer-text", device?.name ?? "Jellyfin");
-    status($("#footer-status"), null, "");
     if (!online) return message("Connecting to display", "Waiting for the local kiosk to reconnect.");
     if (snapshot.updatesPaused) return message("Jellyfin updates paused", "Resume updates in Settings to see playback again.", "jellyfinUpdates", "Open Settings");
     if (snapshot.status === "unconfigured") {
@@ -268,7 +254,6 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
     playPause.setAttribute("aria-label", playPause.title);
     renderArtwork(play.artworkUrl);
     if (titleChanged || subtitleChanged || albumChanged || trackDetailsChanged) scheduleMarquees();
-    status($("#footer-status"), null, play.method);
     streamBadge(play);
     renderProgress();
   }

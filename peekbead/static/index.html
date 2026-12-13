@@ -54,14 +54,6 @@
             <p id="album" class="subtitle" hidden><span id="album-text" class="marquee-content"></span></p>
             <p id="track-details" class="track-details" hidden><span id="track-details-text" class="marquee-content"></span></p>
           </div>
-          <div id="playback-controls" hidden>
-            <div class="playback-buttons" role="group" aria-label="Playback controls">
-              <button type="button" class="quiet" data-playback="PreviousTrack" aria-label="Previous track" title="Previous track"><span aria-hidden="true"></span></button>
-              <button id="play-pause" type="button" class="quiet" data-playback="PlayPause" aria-label="Pause" title="Pause"><span aria-hidden="true"></span></button>
-              <button type="button" class="quiet" data-playback="NextTrack" aria-label="Next track" title="Next track"><span aria-hidden="true"></span></button>
-            </div>
-            <p id="playback-error" role="status"></p>
-          </div>
         </div>
       </div>
     </section>
@@ -84,15 +76,20 @@
   <footer class="foot">
     <div id="jellyfin-footer" class="screen-footer" hidden>
       <div class="device-footer"><span class="footer-icon" aria-hidden="true"></span><span id="footer-text" class="footer-label">Jellyfin</span></div>
+      <div id="playback-controls" hidden>
+        <div class="playback-buttons" role="group" aria-label="Playback controls">
+          <button type="button" data-playback="PreviousTrack" aria-label="Previous track" title="Previous track"><span aria-hidden="true"></span></button>
+          <button id="play-pause" type="button" data-playback="PlayPause" aria-label="Pause" title="Pause"><span aria-hidden="true"></span></button>
+          <button type="button" data-playback="NextTrack" aria-label="Next track" title="Next track"><span aria-hidden="true"></span></button>
+        </div>
+        <p id="playback-error" role="status"></p>
+      </div>
       <div id="timeline" class="timeline" hidden>
         <span id="elapsed"></span>
         <progress id="progress" max="1" value="0" aria-label="Playback progress"></progress>
         <span id="remaining"></span>
       </div>
-      <div class="footer-details">
-        <span id="footer-status" class="status footer-status"></span>
-        <span id="stream-badge" class="stream-badge" hidden><span id="stream-format"></span><span id="stream-bitrate"></span></span>
-      </div>
+      <span id="stream-badge" class="stream-badge" hidden></span>
     </div>
     <div id="services-footer" class="screen-footer" hidden>
       <div class="device-footer"><span class="footer-icon" aria-hidden="true"></span><span class="footer-label">Home network</span></div>

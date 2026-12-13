@@ -29,13 +29,13 @@ The kiosk checks playback about every four seconds while at least one visible br
 
 Use **Settings → Jellyfin → Updates** to pause or resume playback checks and artwork requests. The setting persists across restarts.
 
-The header gear opens **Devices**, **Modules**, and **Settings**. While media is playing or paused, the header controls fade after five seconds of inactivity. Tap a blank spot in the header to hide the controls immediately or show them again. The clock brings the controls back. Tapping the title or artist line replays overflowing text. The footer shows the playback method and a badge for the codec, bit depth, sample rate, and bitrate when Jellyfin reports them.
+The header gear opens **Devices**, **Modules**, and **Settings**. While media is playing or paused, the header controls fade after five seconds of inactivity. Tap a blank spot in the header to hide the controls immediately or show them again. The clock brings the controls back. Tapping the title or artist line replays overflowing text. The footer shows the device and a badge for the codec, bit depth, and sample rate when Jellyfin reports them.
 
 Open **Settings → Album cover** to preview and save the image fit, corner radius, and edge softness. **Fill square** crops the edges of rectangular covers to fill the tile. **Show entire cover** fits the full image inside it.
 
 Track titles stay on one line and shrink within a readable range. In **Settings → Title scrolling**, choose **Once**, **Twice**, or **Continuous** and adjust the speed. **Once** is the default. An overflowing artist line scrolls once. Tap or click either line to replay it. When your system reduces motion, a tap reveals the rest of the text without animation. When Jellyfin has the album’s release year, it appears alongside the artist and album.
 
-When the selected music player supports Jellyfin remote control, **Previous**, **Play/Pause**, and **Next** appear below the track details. The commands go to the player you’re following.
+When the selected music player supports Jellyfin remote control, **Previous**, **Play/Pause**, and **Next** appear above the centered progress bar. The commands go to the player you’re following.
 
 Open **Settings → Clock & weather** to choose a 12-hour, 24-hour, or analog clock. Find your city and save it to show current weather on every module. Weather, the local date, and the clock stay visible at the far right. The display refreshes current conditions every 15 minutes. Clear the city to hide the weather widget. [Weather data by Open-Meteo](https://open-meteo.com/)
 
