@@ -6,7 +6,7 @@ from .app import make_app
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Jellyfin now-playing display")
+    parser = argparse.ArgumentParser(description="PeekBead touchscreen kiosk")
     parser.add_argument(
         "--demo",
         action="store_true",

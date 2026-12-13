@@ -381,7 +381,7 @@ function renderCoverPreview() {
   else preview.removeAttribute("src");
 }
 
-function message(title, detail, action = null, label = "", kicker = "Jellyfin Display") {
+function message(title, detail, action = null, label = "", kicker = "PeekBead") {
   $("#playing").hidden = true;
   $("#timeline").hidden = true;
   renderArtwork();

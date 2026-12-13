@@ -37,8 +37,8 @@ def http_url(value: str) -> str:
 
 def client(url: str, device_id: str, token: str | None = None) -> httpx.AsyncClient:
     if not re.fullmatch(r"[a-zA-Z0-9._~-]+", device_id):
-        raise ValueError("Invalid Jellyfin Display device ID.")
-    auth = f'MediaBrowser Client="Jellyfin Display", Device="Now Playing Display", DeviceId="{device_id}", Version="0.1.0"'
+        raise ValueError("Invalid PeekBead device ID.")
+    auth = f'MediaBrowser Client="PeekBead", Device="Now Playing Display", DeviceId="{device_id}", Version="0.1.0"'
     if token:
         if not re.fullmatch(r"[a-zA-Z0-9._~-]+", token):
             raise ValueError("Invalid Jellyfin access token format.")

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Jellyfin Display</title>
+  <title>PeekBead</title>
   <link rel="stylesheet" href="/static/display.css">
   <script src="/static/display.js" defer></script>
 </head>
@@ -42,7 +42,7 @@
       </div>
     </section>
     <section id="message" class="message">
-      <p id="message-kicker" class="eyebrow">Jellyfin Display</p>
+      <p id="message-kicker" class="eyebrow">PeekBead</p>
       <h1 id="message-title">Connecting to display</h1>
       <p id="message-detail"></p>
       <button id="message-action" class="primary" type="button" hidden></button>
@@ -189,7 +189,7 @@
         <p id="setup-result" class="muted" aria-live="polite"></p>
         <form id="setup-form">
           <label class="field">Jellyfin server URL
-            <input id="server-url" type="url" placeholder="https://jellyfin.example.ts.net" required maxlength="2048" spellcheck="false" autocapitalize="off">
+            <input id="server-url" type="url" placeholder="http://jellyfin.example:8096" required maxlength="2048" spellcheck="false" autocapitalize="off">
           </label>
           <p class="muted">Enter the address the display can reach, including its port or base path.</p>
           <label class="checkbox">

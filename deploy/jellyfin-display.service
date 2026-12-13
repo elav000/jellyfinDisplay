@@ -1,5 +1,5 @@
 [Unit]
-Description=Jellyfin Display kiosk backend
+Description=PeekBead kiosk backend
 
 [Service]
 Type=simple

@@ -1,7 +1,7 @@
 [project]
 name = "jellyfin-display"
 version = "0.1.0"
-description = "A Jellyfin now-playing kiosk for the original Raspberry Pi Touch Display"
+description = "PeekBead, a touchscreen kiosk for Jellyfin and home services"
 license = "MIT"
 requires-python = ">=3.11"
 dependencies = ["httpx>=0.28,<1", "starlette>=0.52,<2", "uvicorn>=0.40,<1", "websockets>=14,<17"]
