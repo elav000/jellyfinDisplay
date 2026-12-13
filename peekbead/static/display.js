@@ -6,6 +6,8 @@ import { createServices } from "./services-screen.js";
 const dialog = $("#panel");
 const header = $(".top");
 const headerButtons = $(".header-buttons");
+const fullscreenButton = $("#fullscreen-button");
+const fullscreenError = $("#fullscreen-error");
 const HEADER_IDLE_MS = 5000;
 const builtInScreens = [createJellyfin({ openPanel, backPanel, send, displayTime }), createServices({ openPanel, send })];
 const modules = Object.fromEntries(builtInScreens.map((screen) => [screen.id, screen]));
@@ -270,6 +272,26 @@ function reportScreen() {
   }
 }
 
+function updateFullscreen() {
+  const fullscreen = Boolean(document.fullscreenElement);
+  const label = fullscreen ? "Exit fullscreen" : "Enter fullscreen";
+  fullscreenButton.dataset.fullscreen = String(fullscreen);
+  fullscreenButton.setAttribute("aria-label", label);
+  fullscreenButton.title = label;
+  fullscreenError.hidden = true;
+}
+
+async function toggleFullscreen() {
+  fullscreenError.hidden = true;
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    fullscreenError.hidden = false;
+    text("#fullscreen-error", "Chromium couldn’t switch fullscreen mode.");
+  }
+}
+
 function connect() {
   if (socket || !pageActive) return;
   const connection = new WebSocket(new URL("/ws", location.href));
@@ -330,6 +352,10 @@ window.addEventListener("pageshow", () => setPageActive(!document.hidden));
 
 $("#modules-button").onclick = () => openPanel("modules");
 $("#settings-button").onclick = () => openPanel("settings");
+fullscreenButton.hidden = !document.fullscreenEnabled;
+fullscreenButton.onclick = toggleFullscreen;
+document.addEventListener("fullscreenchange", updateFullscreen);
+updateFullscreen();
 $("#weather-button").onclick = () => openPanel("glance");
 $("#back-panel").onclick = backPanel;
 $("#close-panel").onclick = () => dialog.close();

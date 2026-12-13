@@ -69,7 +69,9 @@ The [original spec](docs/Spec.md) records the initial design and acceptance chec
 
 ### Open PeekBead manually
 
-On the Pi’s desktop, open [http://127.0.0.1:8765](http://127.0.0.1:8765) in Chromium. Press **F11** to toggle fullscreen, or open the **⋮** menu and tap the fullscreen icon beside **Zoom**. You can stop here for manual use.
+On the Pi’s desktop, open [http://127.0.0.1:8765](http://127.0.0.1:8765) in Chromium. Tap PeekBead’s **Fullscreen** icon in the header to enter or exit fullscreen. If the header controls have faded, tap the clock or a blank part of the display to show them again.
+
+You can also use **F11** or the fullscreen icon beside **Zoom** in Chromium’s **⋮** menu. Use the browser’s controls to exit fullscreen started that way. You can stop here for manual use.
 
 ### Check the service over SSH
 

@@ -212,6 +212,26 @@ button.clock {
   padding-inline: 8px 0;
 }
 .header-glance { gap: 8px; flex: none; }
+button.fullscreen-toggle { display: grid; place-items: center; flex: none; width: 44px; padding: 0; }
+.fullscreen-icon {
+  display: grid;
+  grid-template: repeat(2, 6px) / repeat(2, 6px);
+  gap: 4px;
+}
+.fullscreen-icon i { border-block-start: 2px solid; border-inline-start: 2px solid; }
+.fullscreen-icon i:nth-child(2) { transform: rotate(90deg); }
+.fullscreen-icon i:nth-child(3) { transform: rotate(-90deg); }
+.fullscreen-icon i:nth-child(4) { transform: rotate(180deg); }
+.fullscreen-toggle[data-fullscreen="true"] .fullscreen-icon i { rotate: 180deg; }
+.fullscreen-error {
+  position: absolute;
+  inset: calc(100% + 6px) var(--inset) auto auto;
+  max-width: calc(100% - 2 * var(--inset));
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+}
 .analog-clock {
   display: block;
   position: relative;
@@ -518,9 +538,13 @@ form, #setup-wait { display: grid; gap: 12px; justify-items: start; }
 .service-list li, .managed-row { border-radius: 9px; border: 1px solid var(--line); background: var(--panel); }
 .service-list small { margin-left: 10px; }
 #no-services { margin-top: 17px; }
+@media (max-width: 740px) {
+  .top .brand, .top.controls-hidden .header-buttons { display: none; }
+  .top-actions { width: 100%; flex-wrap: wrap; }
+  .header-buttons { flex: none; }
+  .header-glance { margin-inline-start: auto; }
+}
 @media (max-width: 610px) {
-  .top.controls-hidden { justify-content: flex-end; }
-  .top.controls-hidden .brand, .top.controls-hidden .header-buttons { display: none; }
   .top-actions, .header-buttons, .header-glance { gap: 5px; }
   .top-actions button { padding-inline: 8px; }
 }
@@ -537,9 +561,6 @@ form, #setup-wait { display: grid; gap: 12px; justify-items: start; }
   .foot .footer-label, .foot .footer-status { font-size: .72rem; }
   .foot .stream-badge { gap: 4px; font-size: .7rem; }
   .foot .footer-icon { display: none; }
-  .top .brand { display: none; }
-  .top-actions { justify-content: space-between; width: 100%; }
-  .top.controls-hidden .top-actions { justify-content: flex-end; }
   .header-buttons button, button.clock, button.weather-widget { font-size: .78rem; padding-inline: 5px; }
   .theme-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .brand { font-size: .94rem; }
