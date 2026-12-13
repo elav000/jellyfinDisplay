@@ -1,6 +1,7 @@
 import { $, element, text, status, renderList, requestCommand } from "./ui.js";
 
 export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
+  const playing = $("#playing");
   const albumArt = $("#album-art");
   const mediaText = $(".media-text");
   const playbackControls = $("#playback-controls");
@@ -63,12 +64,13 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
 
   function refreshMarquees() {
     marqueeFrame = null;
-    if (!active || $("#playing").hidden || (artworkUrl && albumArt.hidden && artworkRetryAt === Infinity)) return;
+    if (!active || playing.hidden || (artworkUrl && albumArt.hidden && artworkRetryAt === Infinity)) return;
+    const layout = playing.dataset.layout;
     for (const item of marqueeFields) {
       const { field, content } = item;
       const width = field.clientWidth;
       const settings = scrollSettings(item);
-      const signature = `${width}/${innerWidth}/${innerHeight}/${settings.repeat}/${settings.speed}/${content.textContent}`;
+      const signature = `${layout}/${width}/${innerWidth}/${innerHeight}/${settings.repeat}/${settings.speed}/${content.textContent}`;
       if (!width || signature === item.signature) continue;
       item.signature = signature;
       item.animation?.cancel();
@@ -77,7 +79,7 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
       if (item.fitTitle) {
         field.style.removeProperty("--fitted-title-size");
         const textWidth = content.getBoundingClientRect().width;
-        if (textWidth > width) {
+        if (layout !== "large-cover" && textWidth > width) {
           const baseSize = parseFloat(getComputedStyle(field).fontSize);
           const minimum = Math.max(32, baseSize * .72);
           const fittedSize = Math.max(minimum, baseSize * (width - 2) / textWidth);
@@ -158,6 +160,13 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
     }
   }
 
+  function updateLayout() {
+    const layout = snapshot?.playbackLayout === "large-cover" && !albumArt.hidden ? "large-cover" : "side-by-side";
+    if (playing.dataset.layout === layout) return;
+    playing.dataset.layout = layout;
+    scheduleMarquees();
+  }
+
   function applyCoverStyle(style = snapshot?.coverStyle ?? DEFAULT_COVER_STYLE) {
     if (appliedCoverStyle?.fit === style.fit && appliedCoverStyle.radius === style.radius && appliedCoverStyle.edge === style.edge) return;
     appliedCoverStyle = style;
@@ -190,7 +199,7 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
   }
 
   function message(title, detail, action = null, label = "", kicker = "PeekBead") {
-    $("#playing").hidden = true;
+    playing.hidden = true;
     playbackControls.hidden = true;
     text("#playback-error", "");
     $("#timeline").hidden = true;
@@ -230,7 +239,7 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
     if (!device.playback) return message("Waiting for playback", "", null, "", device.name);
 
     const play = device.playback;
-    $("#playing").hidden = false;
+    playing.hidden = false;
     $("#message").hidden = true;
     const playbackLabel = { paused: "Paused", stale: "Last reported" }[device.state];
     $("#kind").hidden = !playbackLabel;
@@ -253,6 +262,7 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
     playPause.title = paused ? "Play" : "Pause";
     playPause.setAttribute("aria-label", playPause.title);
     renderArtwork(play.artworkUrl);
+    updateLayout();
     if (titleChanged || subtitleChanged || albumChanged || trackDetailsChanged) scheduleMarquees();
     streamBadge(play);
     renderProgress();
@@ -320,7 +330,7 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
   }
 
   function updateMarqueeVisibility() {
-    const visible = active && !$("#playing").hidden;
+    const visible = active && !playing.hidden;
     for (const { animation } of marqueeFields) {
       if (!animation) continue;
       if (!visible && animation.playState === "running") animation.pause();
@@ -400,11 +410,13 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
   $("#message-action").onclick = () => mainAction && openPanel(mainAction);
   albumArt.onload = () => {
     albumArt.hidden = !artworkUrl;
+    updateLayout();
     scheduleMarquees();
   };
   albumArt.onerror = () => {
     albumArt.hidden = true;
     artworkRetryAt = performance.now() + 30000;
+    updateLayout();
     scheduleMarquees();
   };
   $("#preview-art").onload = (event) => { event.target.hidden = false; };
@@ -413,6 +425,10 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
   $("#cover-form").onsubmit = async (event) => {
     event.preventDefault();
     if (await send("cover-style", coverDraft)) backPanel();
+  };
+  $("#playback-layout-form").onsubmit = async (event) => {
+    event.preventDefault();
+    if (await send("playback-layout", { layout: $("#playback-layout").value })) backPanel();
   };
   function updateScrollSpeed() {
     text("#title-scroll-speed-value", `${$("#title-scroll-speed").value} px/s`);
@@ -479,6 +495,10 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
     panels: {
       devices: { title: "Playback devices", section: "#device-panel", render: renderDevices },
       rename: { title: "Rename device", section: "#rename-panel" },
+      playbackLayout: {
+        title: "Layout", section: "#playback-layout-panel", parent: "settings",
+        open: () => { $("#playback-layout").value = snapshot?.playbackLayout ?? "side-by-side"; },
+      },
       cover: { title: "Album cover", section: "#cover-panel", parent: "settings", open: openCover, close: closeCoverPreview, render: renderCoverPreview },
       titleScroll: { title: "Title scrolling", section: "#title-scroll-panel", parent: "settings", open: openTitleScroll },
       jellyfinSettings: { title: "Jellyfin", section: "#jellyfin-settings-panel", parent: "settings" },

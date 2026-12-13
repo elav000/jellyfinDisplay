@@ -15,6 +15,7 @@
   --cover-radius: 10px;
   --cover-edge: 0px;
   --header-height: 72px;
+  --footer-label-size: .78rem;
   font: 16px/1.4 system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -155,7 +156,8 @@ h3 { font-size: .9rem; margin-bottom: 8px; }
   z-index: 1;
   min-height: var(--header-height);
   border-bottom: 1px solid var(--line);
-  transition: border-color .2s;
+  background-color: var(--bg);
+  transition: background-color .2s, border-color .2s;
 }
 .screen-footer { display: contents; }
 #jellyfin-footer {
@@ -186,7 +188,8 @@ h3 { font-size: .9rem; margin-bottom: 8px; }
 }
 .brand, .top-actions, .header-buttons, .header-glance, .device-footer { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .top .brand, .header-buttons { transition: opacity .2s, visibility 0s; }
-.top.controls-hidden { border-color: transparent; }
+.top.controls-hidden { background-color: transparent; border-color: transparent; }
+body:has(#jellyfin-screen:not([hidden]) #playing[data-layout="large-cover"]:not([hidden])) .header-glance { display: none; }
 .top.controls-hidden .brand, .top.controls-hidden .header-buttons {
   opacity: 0;
   visibility: hidden;
@@ -326,8 +329,9 @@ main {
   gap: clamp(16px, 4vw, 40px);
 }
 .media-text { flex: 1; min-width: 0; }
-.playing:has(#album-art:not([hidden])) { padding-top: 34px; }
-body:has(#playback-controls:not([hidden])) .playing:has(#album-art:not([hidden])) { padding-top: 58px; }
+.playing:not([data-layout="large-cover"]):has(#album-art:not([hidden])) { padding-top: 34px; }
+body:has(#playback-controls:not([hidden])) .playing:not([data-layout="large-cover"]):has(#album-art:not([hidden])) { padding-top: 58px; }
+.album-art-frame { display: contents; }
 .album-art {
   flex: none;
   width: min(38vw, 60dvh, 480px);
@@ -349,6 +353,33 @@ body:has(#playback-controls:not([hidden])) .playing:has(#album-art:not([hidden])
   text-overflow: ellipsis;
   margin: 14px 0 10px;
 }
+.playing[data-layout="large-cover"] {
+  grid-template-rows: minmax(0, 1fr);
+  padding-block: 10px 5px;
+}
+[data-layout="large-cover"] .media {
+  align-self: stretch;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+[data-layout="large-cover"] .album-art-frame {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  container-type: size;
+}
+[data-layout="large-cover"] .album-art { width: min(100cqw, 100cqh); }
+[data-layout="large-cover"] .media h1 {
+  font-size: var(--footer-label-size);
+  font-weight: 650;
+  letter-spacing: -.02em;
+  margin: 0;
+  text-align: center;
+}
+[data-layout="large-cover"] .media h1.marquee { text-align: start; }
+[data-layout="large-cover"] #kind, [data-layout="large-cover"] .media-meta { display: none; }
 .eyebrow {
   font-size: .78rem;
   color: var(--accent);
@@ -481,7 +512,7 @@ progress::-moz-progress-bar { background: var(--fill); border-radius: 8px; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.foot .footer-label, .foot .footer-status { font-size: .78rem; font-weight: 400; }
+.foot .footer-label, .foot .footer-status { font-size: var(--footer-label-size); font-weight: 400; }
 dialog {
   width: min(630px, calc(100vw - 24px));
   max-height: calc(100dvh - 28px);
@@ -618,12 +649,13 @@ form, #setup-wait { display: grid; gap: 12px; justify-items: start; }
   .top, .top .brand, .top .header-buttons { transition: none; }
 }
 @media (max-height: 390px) {
-  .playing, .playing:has(#album-art:not([hidden])) { padding-top: 42px; }
+  .playing:not([data-layout="large-cover"]),
+  .playing:not([data-layout="large-cover"]):has(#album-art:not([hidden])) { padding-top: 42px; }
 }
 @media (max-width: 420px) {
+  :root { --footer-label-size: .72rem; }
   .top, .foot { gap: 6px; }
   .foot .timeline { gap: 4px; font-size: .7rem; }
-  .foot .footer-label, .foot .footer-status { font-size: .72rem; }
   .foot .stream-badge { font-size: .7rem; }
   .foot .footer-icon { display: none; }
   .header-buttons button, button.clock, button.weather-widget { font-size: .78rem; padding-inline: 5px; }

@@ -33,6 +33,8 @@ The header gear opens **Devices**, **Modules**, and **Settings**. While media is
 
 Open **Settings → Album cover** to preview and save the image fit, corner radius, and edge softness. **Fill square** crops the edges of rectangular covers to fill the tile. **Show entire cover** fits the full image inside it.
 
+Under **Settings → Layout**, choose **Large cover** to fill the main area with album artwork and show the track title above the playback controls. Large cover hides weather, date, and clock. Tap a blank part of the display to bring back the header controls. **Side by side** is the default and also appears when a cover is unavailable. The header overlays either layout when visible.
+
 Track titles stay on one line and shrink within a readable range. In **Settings → Title scrolling**, choose **Once**, **Twice**, or **Continuous** and adjust the speed. **Once** is the default. An overflowing artist line scrolls once. Tap or click either line to replay it. When your system reduces motion, a tap reveals the rest of the text without animation. When Jellyfin has the album’s release year, it appears alongside the artist and album.
 
 When the selected music player supports Jellyfin remote control, **Previous**, **Play/Pause**, and **Next** appear above the centered progress bar. The commands go to the player you’re following.

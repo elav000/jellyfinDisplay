@@ -45,7 +45,9 @@
   <main id="jellyfin-screen">
     <section id="playing" class="playing" aria-label="Now playing" hidden>
       <div class="media">
-        <img id="album-art" class="album-art" alt="Album cover" hidden>
+        <div class="album-art-frame">
+          <img id="album-art" class="album-art" alt="Album cover" hidden>
+        </div>
         <div class="media-text">
           <p id="kind" class="eyebrow"></p>
           <h1 id="title"><span id="title-text" class="marquee-content"></span></h1>
@@ -128,6 +130,7 @@
       <section id="settings-panel" hidden>
         <ul class="settings-list">
           <li><button type="button" data-panel="theme">Theme</button></li>
+          <li><button type="button" data-panel="playbackLayout">Layout</button></li>
           <li><button type="button" data-panel="cover">Album cover</button></li>
           <li><button type="button" data-panel="titleScroll">Title scrolling</button></li>
           <li><button type="button" data-panel="glance">Clock &amp; weather</button></li>
@@ -136,6 +139,19 @@
       </section>
       <section id="theme-panel" hidden>
         <div id="theme-list" class="theme-list"></div>
+      </section>
+      <section id="playback-layout-panel" hidden>
+        <form id="playback-layout-form" class="slider-fields">
+          <label class="field">Now playing layout
+            <select id="playback-layout">
+              <option value="side-by-side">Side by side</option>
+              <option value="large-cover">Large cover</option>
+            </select>
+          </label>
+          <div class="panel-actions">
+            <button class="primary" type="submit">Save layout</button>
+          </div>
+        </form>
       </section>
       <section id="jellyfin-settings-panel" hidden>
         <ul class="settings-list">

@@ -41,6 +41,7 @@ THEMES = (
 THEME_IDS = {key for key, _ in THEMES}
 DEFAULT_COVER_STYLE = {"fit": "cover", "radius": 10, "edge": 0}
 DEFAULT_TITLE_SCROLL = {"repeat": "once", "speed": 42}
+PLAYBACK_LAYOUTS = ("side-by-side", "large-cover")
 SECURITY_HEADERS = {
     "Cache-Control": "no-store",
     "Content-Security-Policy": "default-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -133,6 +134,8 @@ class Display:
             self.title_scroll = title_scroll_style(appearance.get("titleScroll") or {})
         except (AttributeError, ValueError):
             self.title_scroll = DEFAULT_TITLE_SCROLL.copy()
+        layout = appearance.get("layout")
+        self.playback_layout = layout if layout in PLAYBACK_LAYOUTS else "side-by-side"
         self.listeners: set[asyncio.Event] = set()
         self.jellyfin_viewers: set[asyncio.Event] = set()
         self.jellyfin = JellyfinScreen(demo, directory, self.publish)
@@ -183,6 +186,7 @@ class Display:
             "theme": self.change_theme,
             "cover-style": self.change_cover_style,
             "title-scroll": self.change_title_scroll,
+            "playback-layout": self.change_playback_layout,
         }
         for feature in self.features:
             if self.commands.keys() & feature.commands.keys():
@@ -209,6 +213,7 @@ class Display:
             "themes": THEMES,
             "coverStyle": self.cover_style,
             "titleScroll": self.title_scroll,
+            "playbackLayout": self.playback_layout,
         }
         for feature in self.features:
             try:
@@ -240,23 +245,32 @@ class Display:
     async def change_title_scroll(self, payload: dict) -> None:
         self.save_appearance(title_scroll=title_scroll_style(payload))
 
+    async def change_playback_layout(self, payload: dict) -> None:
+        layout = payload.get("layout")
+        if layout not in PLAYBACK_LAYOUTS:
+            raise ValueError("Choose a listed playback layout.")
+        self.save_appearance(layout=layout)
+
     def save_appearance(
         self,
         *,
         theme: str | None = None,
         cover: dict | None = None,
         title_scroll: dict | None = None,
+        layout: str | None = None,
     ) -> None:
         theme = self.theme if theme is None else theme
         cover = self.cover_style if cover is None else cover
         title_scroll = self.title_scroll if title_scroll is None else title_scroll
+        layout = self.playback_layout if layout is None else layout
         write_json(
             self.theme_path,
-            {"theme": theme, "cover": cover, "titleScroll": title_scroll},
+            {"theme": theme, "cover": cover, "titleScroll": title_scroll, "layout": layout},
         )
         self.theme = theme
         self.cover_style = cover
         self.title_scroll = title_scroll
+        self.playback_layout = layout
 
 
 def same_origin(connection) -> bool:
