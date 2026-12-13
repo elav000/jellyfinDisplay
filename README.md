@@ -1,19 +1,20 @@
 # PeekBead
 
-A Raspberry Pi 4 touchscreen kiosk with two screens. **Jellyfin** follows one playback device at a time and shows its progress, with album covers for music when Jellyfin has them. **Services** checks the HTTP endpoints you choose from the Pi. Display settings include the Jellyfin palette and Tumlo-inspired themes.
+A Raspberry Pi 4 touchscreen dashboard with a native desktop app and an optional browser interface. Both use the same Rust service. **Jellyfin** follows one playback device at a time and shows its progress, with album covers for music when Jellyfin has them. **Services** checks the HTTP endpoints you choose from the Pi. Display settings include the Jellyfin palette and Tumlo-inspired themes.
 
-![PeekBead showing a sample track at 800 × 480, with album art, playback progress, and the clock.](docs/now-playing.png)
+![The PeekBead browser interface showing a sample track at 800 × 480, with album art, playback progress, and the clock.](docs/now-playing.png)
 
-## Preview on macOS
+## Try it on macOS
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run this from the project directory.
+Install [Rust 1.95 or newer](https://www.rust-lang.org/tools/install), then run this from the project directory.
 
 ```sh
-uv sync --locked --python 3.12
-uv run --locked --python 3.12 python -m peekbead --demo
+cargo run --locked -p peekbead-slint -- --demo
 ```
 
-Open [the local display](http://127.0.0.1:8765) in a browser. Use an 800 × 480 viewport to preview the original Touch Display. Demo mode includes four active playback sessions, an idle device, and sample services.
+The native window opens at 800 × 480, the original Touch Display resolution. Demo mode includes four active sessions, an idle device, and sample services. Choose **Devices → Desk Speakers** to see sample album art. Open [the local web display](http://127.0.0.1:8765) to compare the browser interface against the same session.
+
+The native app starts and stops its local service with the window. Use **F11** or the fullscreen button in the header to enter fullscreen and **Esc** to leave it. Pass `--port PORT` to choose a local port. To use a running PeekBead service, pass `--connect` and its port.
 
 ## Connect to your home Jellyfin server
 
@@ -23,9 +24,9 @@ Open [the local display](http://127.0.0.1:8765) in a browser. Use an 800 × 480 
 4. To see playback from other Jellyfin accounts, check **See other users’ devices**. Non-admin accounts also need Jellyfin’s **Allow remote control of other users** permission and can see the clients Jellyfin makes available for remote control. [Session access rules](https://github.com/jellyfin/jellyfin/blob/v12.4/Emby.Server.Implementations/Session/SessionManager.cs) · [Jellyfin user permissions](https://jellyfin.org/docs/general/server/users/adding-managing-users/)
 5. Tap the header gear and choose **Devices**, select a device, and tap **Pin selected device**. The kiosk saves the pin by device ID. It stays on that device when playback stops, the device drops out of the session list, or the Pi restarts.
 
-From **Devices**, select a device and tap **Rename device** to set a nickname for this kiosk. **Use Jellyfin name** restores the original label. The kiosk keeps the same device ID and pin when the nickname changes.
+From **Devices**, select a device and tap **Rename** to set a nickname for this kiosk. **Use Jellyfin device name** restores the original label. The kiosk keeps the same device ID and pin when the nickname changes.
 
-The kiosk checks playback about every four seconds while at least one visible browser tab is showing the Jellyfin module. It stops when the last viewer switches modules, hides the tab, or leaves the page. Returning to Jellyfin triggers an immediate check.
+The kiosk checks playback about every four seconds while at least one visible native window or browser tab is showing the Jellyfin module. It stops when the last viewer switches modules, minimizes the window, hides the tab, or leaves the page. Returning to Jellyfin triggers an immediate check.
 
 Use **Settings → Jellyfin → Updates** to pause or resume playback checks and artwork requests. The setting persists across restarts.
 
@@ -35,9 +36,9 @@ Open **Settings → Album cover** to preview and save the image fit, corner radi
 
 Under **Settings → Layout**, choose **Large cover** to fill the main area with album artwork and show the track title above the playback controls. Large cover hides weather, date, and clock. Tap a blank part of the display to bring back the header controls. **Side by side** is the default and also appears when a cover is unavailable. The header overlays either layout when visible.
 
-Track titles stay on one line and shrink within a readable range. In **Settings → Title scrolling**, choose **Once**, **Twice**, or **Continuous** and adjust the speed. **Once** is the default. An overflowing artist line scrolls once. Tap or click either line to replay it. When your system reduces motion, a tap reveals the rest of the text without animation. When Jellyfin has the album’s release year, it appears alongside the artist and album.
+Track titles stay on one line and shrink within a readable range. In **Settings → Title scrolling**, choose **Once**, **Twice**, or **Continuous** and adjust the speed. **Once** is the default. Overflowing artist and album lines scroll once. Tap any overflowing field to replay it. With **Reduce motion** enabled, tapping reveals the rest of the text without animation. When Jellyfin has the album’s release year, it appears alongside the artist and album.
 
-When the selected music player supports Jellyfin remote control, **Previous**, **Play/Pause**, and **Next** appear above the centered progress bar. The commands go to the player you’re following.
+When the selected music player supports Jellyfin remote control, **Previous**, **Play/Pause**, and **Next** appear above the centered progress bar. The commands go to the player you’re following and trigger an immediate playback refresh.
 
 Open **Settings → Clock & weather** to choose a 12-hour, 24-hour, or analog clock. Find your city and save it to show current weather on every module. Weather, the local date, and the clock stay visible at the far right. The display refreshes current conditions every 15 minutes. Clear the city to hide the weather widget. [Weather data by Open-Meteo](https://open-meteo.com/)
 
@@ -51,65 +52,91 @@ Open **Modules → Services → Manage services**. Add a friendly name and an HT
 
 ### Add a built-in module
 
-Register the module in `Display.features` with its browser-safe snapshot, optional collector, and command handlers. Keep credentials and raw provider responses in the backend. Collectors run independently and retry after unexpected failures. Give the module a degraded state so the display can show when its data is unavailable.
+The Rust service under `server/` owns provider credentials, settings, collectors, and the public display snapshot. Services shows how to implement a module with its own settings, commands, and poller. Register the module’s snapshot and commands in the display server.
 
-Add the screen markup and a module file under `peekbead/static/`, then register its factory in `builtInScreens`. The shell owns navigation, the WebSocket, themes, the dialog, and which footer is visible. Each module owns its screen, optional footer content, and settings panels. Use Services as a small example.
+The **Slint app** uses the view state in `native/src/dashboard.rs` and the view components in `native/ui/`. The **browser app** keeps its markup, styles, and modules in `web/`. Register a new browser module in `builtInScreens` and its assets in the Rust server. Both clients announce which screen they’re displaying over the same WebSocket protocol.
 
 The [original spec](docs/Spec.md) records the initial design and acceptance checks for reference.
 
 ## Install on a Raspberry Pi 4
 
-1. Install Raspberry Pi OS with the Desktop for a Pi 4. Connect the original 7-inch Touch Display to the Pi 4’s DSI **DISPLAY** connector. In **Preferences → Control Centre → Screens**, set the screen orientation for your enclosure and check that touch follows the picture at each corner. [Original Touch Display setup](https://www.raspberrypi.com/documentation/accessories/display.html)
-2. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). If Chromium or curl are missing, install them with `sudo apt install chromium curl`. Run the following as the same user that logs into the desktop.
+Already have PeekBead on your Pi? See [Refresh PeekBead over SSH](#refresh-peekbead-over-ssh).
+
+1. Use 64-bit Raspberry Pi OS with the Desktop. Connect the original 7-inch Touch Display to the Pi 4’s DSI **DISPLAY** connector. In **Preferences → Control Centre → Screens**, set the screen orientation and check that touch follows the picture. [Original Touch Display setup](https://www.raspberrypi.com/documentation/accessories/display.html)
+2. Choose an ARM64 artifact from [GitHub Actions](https://github.com/elav000/peekbead/actions/workflows/ci.yml), or build from source with Rust 1.95 or newer. For a source build, run:
 
    ```sh
+   sudo apt install build-essential cmake pkg-config libfontconfig1-dev libgl1-mesa-dev libwayland-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
    git clone https://github.com/elav000/peekbead.git ~/peekbead
    cd ~/peekbead
-   uv sync --locked --python /usr/bin/python3
-   install -D -m 644 deploy/peekbead.service ~/.config/systemd/user/peekbead.service
-   systemctl --user daemon-reload
-   systemctl --user enable --now peekbead.service
+   cargo build --locked --release --workspace
+   install -Dm755 target/release/peekbead-slint ~/.local/bin/peekbead-slint
+   install -Dm755 target/release/peekbead ~/.local/bin/peekbead
    ```
 
-### Open PeekBead manually
+   For an artifact, extract the archive and install the included `peekbead-slint` and `peekbead` binaries in `~/.local/bin`. If the native app reports missing graphics libraries, install `libgl1 libegl1 libfontconfig1 libxkbcommon0 libxkbcommon-x11-0` with apt.
+3. Run `sh deploy/install-native-shortcut.sh` from the checkout. Open **PeekBead** on the desktop to launch it fullscreen. The shortcut launches on demand. Press **Esc** to leave fullscreen.
 
-On the Pi’s desktop, open [http://127.0.0.1:8765](http://127.0.0.1:8765) in Chromium. Tap PeekBead’s **Fullscreen** icon in the header to enter or exit fullscreen. If the header controls have faded, tap the clock or a blank part of the display to show them again.
-
-You can also use **F11** or the fullscreen icon beside **Zoom** in Chromium’s **⋮** menu. Use the browser’s controls to exit fullscreen started that way. You can stop here for manual use.
-
-### Check the service over SSH
-
-Run these commands on the Pi as the user who installed the service.
+If you already have the older PeekBead service at port 8765, stop it before opening the standalone native app. Existing connection, device, and appearance settings are read from the same configuration directory.
 
 ```sh
-systemctl --user is-active peekbead.service
-curl -fsS http://127.0.0.1:8765/health
+systemctl --user disable --now peekbead.service
 ```
 
-The first command should print `active`. The second should return `{"ready":true}`. If either check fails, read the recent logs with `journalctl --user -u peekbead.service -n 50 --no-pager`.
+### Optional browser interface
 
-### Update PeekBead over SSH
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765) in Chromium while the native app is running. To run the browser interface by itself, start `~/.local/bin/peekbead`. Tap the fullscreen icon in the header to enter or exit fullscreen. Tap a blank part of the display to reveal the header.
 
-Run this from an SSH session on the Pi as the user who installed PeekBead.
+For a persistent browser service, run the following from the checkout. This installs and **enables the service at login**. When it’s running, use `peekbead-slint --connect` to open a native window attached to it.
+
+```sh
+install -D -m 644 deploy/peekbead.service ~/.config/systemd/user/peekbead.service
+systemctl --user daemon-reload
+systemctl --user enable --now peekbead.service
+```
+
+Check a running service over SSH with `curl -fsS http://127.0.0.1:8765/health`. The response is `{"ready":true}`. For the systemd service, use `systemctl --user status peekbead.service` to view recent logs.
+
+### Refresh PeekBead over SSH
+
+Close the native window if it’s open. On your first update from the Python version, install [Rust 1.95 or newer](https://www.rust-lang.org/tools/install) and the build packages listed above. Then run these commands as your Pi desktop user.
 
 ```sh
 cd ~/peekbead &&
   git pull --ff-only &&
-  uv sync --locked --python /usr/bin/python3 &&
+  cargo build --locked --release --workspace &&
+  install -Dm755 target/release/peekbead-slint ~/.local/bin/peekbead-slint &&
+  install -Dm755 target/release/peekbead ~/.local/bin/peekbead
+```
+
+You can also download `peekbead-ubuntu-22.04-arm` from a successful [GitHub Actions build](https://github.com/elav000/peekbead/actions/workflows/ci.yml) for the commit you pulled. Extract the ZIP and the tar archive inside, then install the included `peekbead-slint` and `peekbead` binaries in `~/.local/bin`.
+
+**Use the desktop app.** If you used the old browser service, disable it once to free port 8765. Create the shortcut on your first native install, then open **PeekBead** on the Pi desktop. For later updates, reopen the existing shortcut.
+
+```sh
+systemctl --user disable --now peekbead.service  # Only if you installed the browser service
+sh deploy/install-native-shortcut.sh
+```
+
+**Keep using Chromium with the service.** Install the updated unit so it starts the Rust binary, then restart the service and reload the page.
+
+```sh
+install -D -m 644 deploy/peekbead.service ~/.config/systemd/user/peekbead.service &&
+  systemctl --user daemon-reload &&
   systemctl --user restart peekbead.service
 ```
 
-Reload the PeekBead page in Chromium after the service restarts.
+The update reads your existing Jellyfin connection, pinned device, and display settings from `~/.config/peekbead/`. Once your chosen display is running, check it over SSH with `curl -fsS http://127.0.0.1:8765/health`. It should return `{"ready":true}`.
 
 ### Optional Chromium autostart
 
-Use this section if you want Chromium to open PeekBead in kiosk mode automatically when the Labwc desktop session starts. Add this line to `~/.config/labwc/autostart`.
+If you run the browser service and want Chromium to open it automatically on the Labwc desktop, add this line to `~/.config/labwc/autostart`.
 
 ```sh
 "$HOME/peekbead/deploy/launch-kiosk.sh" &
 ```
 
-The launcher waits for PeekBead before opening Chromium. Log out and back in to try it. Enable desktop autologin if you want the display to open after a reboot without signing in. Press **Alt+F4** to exit Chromium. Remove the autostart line to return to manual use. [Raspberry Pi Chromium kiosk guide](https://www.raspberrypi.com/tutorials/how-to-use-a-raspberry-pi-in-kiosk-mode/)
+The launcher waits for PeekBead before opening Chromium. Press **Alt+F4** to exit Chromium. Remove the autostart line to return to manual use. [Raspberry Pi Chromium kiosk guide](https://www.raspberrypi.com/tutorials/how-to-use-a-raspberry-pi-in-kiosk-mode/)
 
 ## Credits
 

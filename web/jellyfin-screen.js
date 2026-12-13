@@ -43,7 +43,7 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
     if (!item.distance) return;
     item.animation?.cancel();
     const rtl = getComputedStyle(item.field).direction === "rtl";
-    if (reduceMotion.matches) {
+    if (reduceMotion.matches || snapshot?.titleScroll?.reduceMotion) {
       if (!autoplay) item.field.scrollLeft = item.field.scrollLeft ? 0 : item.distance * (rtl ? -1 : 1);
       return;
     }
@@ -70,7 +70,7 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
       const { field, content } = item;
       const width = field.clientWidth;
       const settings = scrollSettings(item);
-      const signature = `${layout}/${width}/${innerWidth}/${innerHeight}/${settings.repeat}/${settings.speed}/${content.textContent}`;
+      const signature = `${layout}/${width}/${innerWidth}/${innerHeight}/${settings.repeat}/${settings.speed}/${Boolean(snapshot?.titleScroll?.reduceMotion)}/${content.textContent}`;
       if (!width || signature === item.signature) continue;
       item.signature = signature;
       item.animation?.cancel();
@@ -325,6 +325,7 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
   function openTitleScroll() {
     const settings = snapshot?.titleScroll ?? DEFAULT_TITLE_SCROLL;
     $("#title-scroll-repeat").value = settings.repeat;
+    $("#title-scroll-reduce-motion").checked = Boolean(settings.reduceMotion);
     $("#title-scroll-speed").value = settings.speed;
     updateScrollSpeed();
   }
@@ -364,7 +365,7 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
     snapshot = state;
     online = connected;
     const currentScroll = snapshot?.titleScroll ?? DEFAULT_TITLE_SCROLL;
-    if (previousScroll.repeat !== currentScroll.repeat || previousScroll.speed !== currentScroll.speed) scheduleMarquees();
+    if (previousScroll.repeat !== currentScroll.repeat || previousScroll.speed !== currentScroll.speed || previousScroll.reduceMotion !== currentScroll.reduceMotion) scheduleMarquees();
     const play = online && selectedDevice()?.playback;
     playbackAnchor = play ? { play, at: performance.now() } : null;
     if (!coverDraft) applyCoverStyle();
@@ -438,7 +439,8 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
     event.preventDefault();
     const repeat = $("#title-scroll-repeat").value;
     const speed = Number($("#title-scroll-speed").value);
-    if (await send("title-scroll", { repeat, speed })) backPanel();
+    const reduceMotion = $("#title-scroll-reduce-motion").checked;
+    if (await send("title-scroll", { repeat, speed, reduceMotion })) backPanel();
   };
   $("#pin-button").onclick = () => {
     const selected = selectedDevice();

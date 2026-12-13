@@ -1,0 +1,163 @@
+import { Colors } from "colors.slint";
+
+export component Label inherits Text {
+    color: Colors.muted;
+    font-size: 13px;
+    overflow: elide;
+}
+
+export component Note inherits Text {
+    color: Colors.muted;
+    font-size: 14px;
+    wrap: word-wrap;
+}
+
+export component Action inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> selected: false;
+    in property <bool> primary: false;
+    callback activated();
+    min-height: 44px;
+    preferred-width: caption.preferred-width + 26px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: selected || keys.has-focus ? Colors.accent : Colors.line;
+    background: primary ? Colors.accent : Colors.panel;
+    opacity: !enabled ? 0.55 : pointer.pressed ? 0.7 : 1;
+    forward-focus: keys;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-enabled: enabled;
+    accessible-action-default => { if (root.enabled) { root.activated(); } }
+
+    caption := Label {
+        x: 13px;
+        width: parent.width - 26px;
+        color: root.primary ? Colors.on-accent : Colors.foreground;
+        font-size: 16px;
+        font-weight: 650;
+        text: root.label;
+        vertical-alignment: center;
+    }
+
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.activated();
+                accept
+            } else { reject }
+        }
+    }
+
+    pointer := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.activated(); }
+    }
+}
+
+export component Marquee inherits Rectangle {
+    in property <string> text;
+    in property <color> text-color: Colors.foreground;
+    in property <length> font-size: 18px;
+    in property <int> font-weight: 400;
+    in property <float> letter-spacing-em: 0;
+    in property <bool> fit: false;
+    in property <bool> centered: false;
+    in property <bool> active: true;
+    in property <bool> reduced;
+    in property <string> repeat: "once";
+    in property <int> speed: 42;
+    private property <length> fitted-size: fit && measure.preferred-width > self.width
+        ? max(32px, font-size * 0.72, font-size * max(0px, self.width - 2px) / measure.preferred-width)
+        : font-size;
+    private property <length> distance: max(0px, caption.preferred-width - self.width);
+    private property <length> offset: traveling || reveal-end ? distance : 0px;
+    private property <bool> reveal-end;
+    private property <int> passes: 0;
+    private property <bool> traveling: false;
+    private property <bool> explicit: false;
+    private property <duration> travel-time: max(350ms, distance / 1px / max(1, speed) * 1s);
+    min-height: max(caption.preferred-height, ceil(fitted-size * 1.2 / 1px) * 1px);
+    clip: true;
+    accessible-role: AccessibleRole.text;
+    accessible-label: text;
+    accessible-action-default => { root.replay(); }
+    forward-focus: keys;
+
+    function replay() {
+        if (root.distance <= 1px) { return; }
+        if (root.reduced) {
+            root.reveal-end = !root.reveal-end;
+        } else {
+            root.traveling = false;
+            root.explicit = true;
+        }
+    }
+
+    function restart() {
+        root.traveling = false;
+        root.explicit = false;
+        root.passes = 0;
+        root.reveal-end = false;
+    }
+
+    changed text => { root.restart(); }
+    changed repeat => { root.restart(); }
+    changed speed => { root.restart(); }
+    changed width => { root.restart(); }
+    changed active => { root.restart(); }
+    changed reduced => { root.restart(); }
+
+    measure := Text {
+        visible: false;
+        text: root.text;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        letter-spacing: root.letter-spacing-em * self.font-size;
+    }
+
+    caption := Text {
+        x: root.centered && root.distance <= 1px ? max(0px, (root.width - self.preferred-width) / 2) : -root.offset;
+        width: self.preferred-width;
+        text: root.text;
+        color: root.text-color;
+        font-weight: root.font-weight;
+        font-size: root.fitted-size;
+        letter-spacing: root.letter-spacing-em * self.font-size;
+        vertical-alignment: center;
+    }
+
+    animate offset { duration: root.traveling ? root.travel-time : 0ms; }
+    Timer {
+        running: root.active && !root.reduced && root.distance > 1px && !root.traveling && (root.explicit || root.passes == 0 || (root.repeat == "continuous" && root.passes >= 0) || (root.repeat == "twice" && root.passes < 2));
+        interval: 900ms;
+        triggered => {
+            root.traveling = true;
+        }
+    }
+
+    Timer {
+        running: root.traveling;
+        interval: root.travel-time + 800ms;
+        triggered => {
+            root.traveling = false;
+            root.passes = root.explicit ? 2 : root.passes + 1;
+            if (root.explicit && root.repeat == "continuous") { root.passes = -1; }
+            root.explicit = false;
+        }
+    }
+
+    keys := FocusScope {
+        enabled: root.distance > 1px;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.replay();
+                accept
+            } else { reject }
+        }
+    }
+
+    TouchArea { clicked => { root.replay(); } }
+}

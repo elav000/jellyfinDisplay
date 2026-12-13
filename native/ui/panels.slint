@@ -1,0 +1,341 @@
+import { AboutSlint, CheckBox, ComboBox, LineEdit, ScrollView, Slider } from "std-widgets.slint";
+import { Colors } from "colors.slint";
+import { Action, Label, Note } from "widgets.slint";
+
+export struct Named { id: string, name: string }
+export struct DeviceRow { id: string, name: string, summary: string, state: string, nickname: string }
+export struct ServiceRow { id: string, name: string, detail: string, good: bool }
+export struct CityRow { label: string, latitude: float, longitude: float }
+
+export global Dashboard {
+    in-out property <string> panel;
+    in-out property <string> screen: "jellyfin";
+    in property <bool> online;
+    in property <bool> demo;
+    in property <bool> shared;
+    in property <bool> updates-paused;
+    in property <string> selection;
+    in property <string> pinned;
+    in property <string> player-name;
+    in property <string> player-nickname;
+    in property <[DeviceRow]> devices;
+    in property <[ServiceRow]> services;
+    in property <[Named]> themes;
+    in property <int> cover-radius: 10;
+    in property <int> cover-edge;
+    in property <bool> contain-cover;
+    in property <image> preview-art;
+    in-out property <int> draft-radius;
+    in-out property <int> draft-edge;
+    in-out property <bool> draft-contain;
+    in property <bool> large-cover;
+    in property <string> scroll-repeat: "once";
+    in property <int> scroll-speed: 42;
+    in property <bool> reduce-motion;
+    in property <string> setup-state;
+    in property <string> setup-code;
+    in property <string> setup-message;
+    in property <string> clock-mode: "12-hour";
+    in property <string> weather-unit: "F";
+    in property <string> weather-status;
+    in property <CityRow> location;
+    in property <[CityRow]> cities;
+    in-out property <CityRow> selected-city;
+    in property <string> notice;
+    in property <bool> sending;
+
+    callback send(string, string, string, string);
+    callback save-glance(string, string, CityRow);
+    callback navigate(string);
+
+}
+
+component Field inherits LineEdit {
+    min-height: 44px;
+}
+
+component Choice inherits ComboBox {
+    min-height: 44px;
+}
+
+export component Panels inherits Rectangle {
+    background: #0008;
+    private property <string> key: Dashboard.panel;
+    private property <string> parent-panel: key == "connection" || key == "updates" ? "jellyfin"
+        : key == "rename" ? "devices"
+        : key == "service-settings" ? "modules"
+        : key == "devices" || key == "modules" || key == "settings" || key == "about" ? "" : "settings";
+    private property <string> title: key == "devices" ? "Playback devices" : key == "modules" ? "Modules"
+        : key == "theme" ? "Theme" : key == "layout" ? "Layout" : key == "cover" ? "Album cover"
+        : key == "scroll" ? "Title scrolling" : key == "glance" ? "Clock & weather" : key == "jellyfin" ? "Jellyfin"
+        : key == "connection" ? "Jellyfin connection" : key == "updates" ? "Jellyfin updates"
+        : key == "rename" ? "Rename device" : key == "service-settings" ? "Manage services" : key == "about" ? "About PeekBead" : "Display settings";
+    callback close();
+
+    TouchArea { clicked => { root.close(); } }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: min(parent.width - 20px, 570px);
+        height: min(parent.height - 20px, 426px);
+        background: Colors.background;
+        border-color: Colors.line;
+        border-width: 1px;
+        border-radius: 13px;
+        TouchArea {}
+        VerticalLayout {
+            padding: 14px;
+            spacing: 10px;
+            HorizontalLayout {
+                spacing: 8px;
+                if root.parent-panel != "": Action { label: "Back"; horizontal-stretch: 0; activated => { Dashboard.navigate(root.parent-panel); } }
+                Label {
+                    text: root.title;
+                    font-size: 19px;
+                    font-weight: 700;
+                    color: Colors.foreground;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                Action { label: "Close"; horizontal-stretch: 0; activated => { root.close(); } }
+            }
+            if Dashboard.notice != "": Note {
+                text: Dashboard.notice;
+                color: Colors.accent;
+            }
+            ScrollView {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 8px;
+
+                    if root.key == "about": VerticalLayout {
+                        spacing: 12px;
+                        Note { text: "PeekBead · Jellyfin and Services"; }
+                        Rectangle {
+                            background: Colors.panel;
+                            border-radius: 8px;
+                            height: 108px;
+                            AboutSlint {}
+                        }
+                    }
+                    if root.key == "settings": VerticalLayout {
+                        spacing: 8px;
+                        Action { label: "Theme"; activated => { Dashboard.navigate("theme"); } }
+                        Action { label: "Layout"; activated => { Dashboard.navigate("layout"); } }
+                        Action { label: "Album cover"; activated => { Dashboard.navigate("cover"); } }
+                        Action { label: "Title scrolling"; activated => { Dashboard.navigate("scroll"); } }
+                        Action { label: "Clock & weather"; activated => { Dashboard.navigate("glance"); } }
+                        Action { label: "Jellyfin"; activated => { Dashboard.navigate("jellyfin"); } }
+                    }
+                    if root.key == "modules": VerticalLayout {
+                        spacing: 8px;
+                        Action {
+                            label: "Jellyfin";
+                            selected: Dashboard.screen == "jellyfin";
+                            activated => { Dashboard.screen = "jellyfin"; root.close(); }
+                        }
+                        Action {
+                            label: "Services";
+                            selected: Dashboard.screen == "services";
+                            activated => { Dashboard.screen = "services"; root.close(); }
+                        }
+                        Action { label: "Manage services"; activated => { Dashboard.navigate("service-settings"); } }
+                    }
+                    if root.key == "jellyfin": VerticalLayout {
+                        spacing: 8px;
+                        if !Dashboard.demo: Action { label: "Connection"; activated => { Dashboard.navigate("connection"); } }
+                        Action { label: "Updates"; activated => { Dashboard.navigate("updates"); } }
+                    }
+                    if root.key == "theme": VerticalLayout {
+                        spacing: 8px;
+                        for theme in Dashboard.themes: Action {
+                            label: theme.name;
+                            selected: Colors.theme == theme.id;
+                            enabled: Dashboard.online;
+                            activated => { Dashboard.send("theme", theme.id, "", ""); }
+                        }
+                    }
+                    if root.key == "layout": VerticalLayout {
+                        spacing: 8px;
+                        Action { label: "Side by side"; selected: !Dashboard.large-cover; enabled: Dashboard.online; activated => { Dashboard.send("layout", "side-by-side", "", ""); } }
+                        Action { label: "Large cover"; selected: Dashboard.large-cover; enabled: Dashboard.online; activated => { Dashboard.send("layout", "large-cover", "", ""); } }
+                    }
+                    if root.key == "cover": HorizontalLayout {
+                        spacing: 12px;
+                        if Dashboard.preview-art.width > 0: Image {
+                            width: min(130px, root.width * 0.24);
+                            height: self.width;
+                            source: Dashboard.preview-art;
+                            image-fit: contain;
+                            accessible-role: image;
+                            accessible-label: "Album cover preview";
+                        }
+                        VerticalLayout {
+                            spacing: 10px;
+                            Label { text: "Cover fit"; }
+                            Choice {
+                                model: ["Fill the square", "Show entire cover"];
+                                current-index: Dashboard.draft-contain ? 1 : 0;
+                                selected => { Dashboard.draft-contain = self.current-index == 1; }
+                            }
+                            Label { text: "Corner radius · " + Dashboard.draft-radius + " px"; }
+                            Slider {
+                                minimum: 0; maximum: 40; step: 1;
+                                value: Dashboard.draft-radius;
+                                changed(value) => { Dashboard.draft-radius = round(value); }
+                            }
+                            Label { text: "Edge softness · " + Dashboard.draft-edge + " px"; }
+                            Slider {
+                                minimum: 0; maximum: 32; step: 1;
+                                value: Dashboard.draft-edge;
+                                changed(value) => { Dashboard.draft-edge = round(value); }
+                            }
+                            Action { label: "Save"; enabled: Dashboard.online; primary: true; activated => {
+                                Dashboard.send("cover", Dashboard.draft-contain ? "contain" : "cover", Dashboard.draft-radius + "", Dashboard.draft-edge + "");
+                            } }
+                        }
+                    }
+                    if root.key == "scroll": VerticalLayout {
+                        spacing: 10px;
+                        Label { text: "Automatic title scroll"; }
+                        mode := Choice { model: ["Once", "Twice", "Continuous"]; current-index: Dashboard.scroll-repeat == "twice" ? 1 : Dashboard.scroll-repeat == "continuous" ? 2 : 0; }
+                        Label { text: "Speed · " + round(speed.value) + " px/s"; }
+                        speed := Slider { minimum: 20; maximum: 100; step: 1; value: Dashboard.scroll-speed; }
+                        motion := CheckBox { text: "Reduce motion"; min-height: 36px; checked: Dashboard.reduce-motion; }
+                        Action { label: "Save"; enabled: Dashboard.online; primary: true; activated => {
+                            Dashboard.send("scroll", mode.current-index == 1 ? "twice" : mode.current-index == 2 ? "continuous" : "once", round(speed.value) + "", motion.checked ? "true" : "false");
+                        } }
+                    }
+                    if root.key == "updates": VerticalLayout {
+                        spacing: 10px;
+                        Note { text: Dashboard.updates-paused ? "Playback checks are paused on this kiosk." : "Playback checks run while the Jellyfin screen is visible."; }
+                        Action { label: Dashboard.updates-paused ? "Resume Jellyfin updates" : "Pause Jellyfin updates"; enabled: Dashboard.online; activated => { Dashboard.send("updates", Dashboard.updates-paused ? "false" : "true", "", ""); } }
+                    }
+                    if root.key == "connection": VerticalLayout {
+                        spacing: 8px;
+                        if Dashboard.setup-state == "starting" || Dashboard.setup-state == "waiting": VerticalLayout {
+                            spacing: 8px;
+                            if Dashboard.setup-code != "": Label { text: Dashboard.setup-code; font-size: 40px; color: Colors.accent; font-weight: 700; }
+                            Note { text: Dashboard.setup-code == "" ? "Requesting a Quick Connect code…" : "In Jellyfin, sign in and enter this code under Settings → Quick Connect."; }
+                            Action { label: "Cancel"; enabled: Dashboard.online; activated => { Dashboard.send("setup", "reset", "", ""); } }
+                        }
+                        if Dashboard.setup-state != "starting" && Dashboard.setup-state != "waiting": VerticalLayout {
+                            spacing: 8px;
+                            if Dashboard.setup-message != "": Note { text: Dashboard.setup-message; }
+                            Label { text: "Jellyfin server address"; }
+                            server := Field { placeholder-text: "https://jellyfin.example"; accepted => { start.activated(); } }
+                            shared := CheckBox { text: "Discover devices from other accounts"; checked: Dashboard.shared; min-height: 36px; }
+                            admin := CheckBox { text: "Allow administrator sign-in"; min-height: 36px; }
+                            start := Action { label: "Start Quick Connect"; enabled: Dashboard.online && !Dashboard.sending; primary: true; activated => {
+                                Dashboard.send("setup", server.text, shared.checked ? "true" : "false", admin.checked ? "true" : "false");
+                            } }
+                        }
+                    }
+                    if root.key == "devices": VerticalLayout {
+                        spacing: 8px;
+                        Note { text: Dashboard.pinned != "" ? "Unpin the selected device to switch." : Dashboard.shared ? "Showing available devices from other Jellyfin accounts." : "Showing devices from the display account."; }
+                        if Dashboard.devices.length == 0: Note { text: "No devices reported yet."; }
+                        for device in Dashboard.devices: Action {
+                            label: device.name + " · " + device.state + (device.summary == "" ? "" : " · " + device.summary);
+                            selected: Dashboard.selection == device.id;
+                            enabled: Dashboard.online && (Dashboard.pinned == "" || device.id == Dashboard.pinned);
+                            activated => { Dashboard.send("selection", "select", device.id, ""); }
+                        }
+                        if Dashboard.selection != "": HorizontalLayout {
+                            spacing: 8px;
+                            Action { label: Dashboard.pinned == "" ? "Pin selected device" : "Unpin device"; enabled: Dashboard.online; activated => {
+                                Dashboard.send("selection", Dashboard.pinned == "" ? "pin" : "unpin", Dashboard.selection, "");
+                            } }
+                            Action { label: "Rename"; enabled: Dashboard.online; activated => { Dashboard.navigate("rename"); } }
+                        }
+                    }
+                    if root.key == "rename": VerticalLayout {
+                        spacing: 8px;
+                        Label { text: "Nickname"; }
+                        nickname := Field { text: Dashboard.player-name; accepted => { Dashboard.send("selection", "rename", Dashboard.selection, self.text); } }
+                        Action { label: "Save nickname"; enabled: Dashboard.online; primary: true; activated => { Dashboard.send("selection", "rename", Dashboard.selection, nickname.text); } }
+                        if Dashboard.player-nickname != "": Action { label: "Use Jellyfin device name"; enabled: Dashboard.online; activated => { Dashboard.send("selection", "rename", Dashboard.selection, ""); } }
+                    }
+                    if root.key == "service-settings": VerticalLayout {
+                        spacing: 8px;
+                        if Dashboard.demo: Note { text: "Run PeekBead in live mode to configure services."; }
+                        if !Dashboard.demo: HorizontalLayout {
+                            spacing: 8px;
+                            service-name := Field { placeholder-text: "Name"; horizontal-stretch: 1; }
+                            address := Field { placeholder-text: "HTTP(S) address"; horizontal-stretch: 2; }
+                            Action { label: "Add"; enabled: Dashboard.online && !Dashboard.sending; activated => {
+                                Dashboard.send("services", "add", service-name.text, address.text);
+                            } }
+                        }
+                        for service in Dashboard.services: HorizontalLayout {
+                            spacing: 8px;
+                            Label { text: service.name; vertical-alignment: center; horizontal-stretch: 1; }
+                            if !Dashboard.demo: Action { label: "Remove"; enabled: Dashboard.online; activated => { Dashboard.send("services", "remove", service.id, ""); } }
+                        }
+                    }
+                    if root.key == "glance": VerticalLayout {
+                        spacing: 8px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            clock := Choice { model: ["12-hour", "24-hour", "Analog"]; current-index: Dashboard.clock-mode == "24-hour" ? 1 : Dashboard.clock-mode == "analog" ? 2 : 0; horizontal-stretch: 1; }
+                            unit := Choice { model: ["°F", "°C"]; current-index: Dashboard.weather-unit == "C" ? 1 : 0; }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            query := Field { placeholder-text: "City or postal code"; horizontal-stretch: 1; accepted => { search.activated(); } }
+                            search := Action { label: "Search"; enabled: Dashboard.online && !Dashboard.sending; activated => { Dashboard.send("search", query.text, "", ""); } }
+                        }
+                        Note {
+                            text: Dashboard.selected-city.label == "" ? "Choose a city to show weather."
+                                : Dashboard.selected-city.label + (Dashboard.weather-status == "unavailable" && Dashboard.location.label == Dashboard.selected-city.label ? " · Weather unavailable" : "");
+                        }
+                        for city in Dashboard.cities: Action { label: city.label; activated => { Dashboard.selected-city = city; } }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            if Dashboard.selected-city.label != "": Action { label: "Clear city"; activated => { Dashboard.selected-city = { label: "", latitude: 0, longitude: 0 }; } }
+                            Action { label: "Save"; enabled: Dashboard.online; primary: true; activated => {
+                                Dashboard.save-glance(clock.current-index == 2 ? "analog" : clock.current-value, unit.current-index == 0 ? "F" : "C", Dashboard.selected-city);
+                            } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component ServicesScreen inherits Rectangle {
+    callback manage();
+    VerticalLayout {
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 10px;
+            Label { text: "Services"; font-size: 30px; font-weight: 700; color: Colors.foreground; vertical-alignment: center; horizontal-stretch: 1; }
+            Action { label: "Manage services"; activated => { root.manage(); } }
+        }
+        if Dashboard.services.length == 0: Note { text: Dashboard.online ? "Add a service to check its HTTP address." : "Connecting to PeekBead…"; }
+        ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                spacing: 8px;
+                for service in Dashboard.services: Rectangle {
+                    height: 48px;
+                    background: Colors.panel;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Colors.line;
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 8px;
+                        Label { text: service.name; color: Colors.foreground; font-size: 16px; vertical-alignment: center; horizontal-stretch: 1; }
+                        Label { text: service.detail; color: service.good ? Colors.good : Colors.muted; vertical-alignment: center; }
+                    }
+                }
+            }
+        }
+    }
+}

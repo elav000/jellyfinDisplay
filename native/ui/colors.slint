@@ -1,0 +1,13 @@
+export global Colors {
+    in property <string> theme: "tokyo";
+    out property <color> background: theme == "catppuccin" ? #1e1e2e : theme == "latte" ? #eff1f5 : theme == "nord" ? #2e3440 : theme == "ristretto" ? #2c2525 : theme == "rose-pine" ? #191724 : theme == "rose-dawn" ? #faf4ed : theme == "rose-moon" ? #232136 : theme == "tokyo" ? #1a1b26 : #10141c;
+    out property <color> panel: theme == "catppuccin" ? #232434 : theme == "latte" ? #eaecf1 : theme == "nord" ? #333945 : theme == "ristretto" ? #322a2a : theme == "rose-pine" ? #1f1d2e : theme == "rose-dawn" ? #fffaf3 : theme == "rose-moon" ? #2a273f : theme == "tokyo" ? #1e202b : #191f2b;
+    out property <color> foreground: theme == "catppuccin" ? #cdd6f4 : theme == "latte" ? #4c4f69 : theme == "nord" ? #d8dee9 : theme == "ristretto" ? #e6d9db : theme == "rose-pine" ? #e0def4 : theme == "rose-dawn" ? #575279 : theme == "rose-moon" ? #e0def4 : theme == "tokyo" ? #a9b1d6 : #f4f5fa;
+    out property <color> muted: theme == "catppuccin" ? #999fb9 : theme == "latte" ? #7d8093 : theme == "nord" ? #a5abb6 : theme == "ristretto" ? #aea3a4 : theme == "rose-pine" ? #908caa : theme == "rose-dawn" ? #797593 : theme == "rose-moon" ? #908caa : theme == "tokyo" ? #7e84a1 : #9199aa;
+    out property <color> line: theme == "catppuccin" ? #414356 : theme == "latte" ? #ced1d9 : theme == "nord" ? #505662 : theme == "ristretto" ? #514949 : theme == "rose-pine" ? #403d52 : theme == "rose-dawn" ? #dfdad9 : theme == "rose-moon" ? #44415a : theme == "tokyo" ? #373949 : #333c4d;
+    out property <color> accent: theme == "catppuccin" ? #89b4fa : theme == "latte" ? #1e66f5 : theme == "nord" ? #81a1c1 : theme == "ristretto" ? #f38d70 : theme == "rose-pine" ? #c4a7e7 : theme == "rose-dawn" ? #907aa9 : theme == "rose-moon" ? #c4a7e7 : theme == "tokyo" ? #7aa2f7 : #a78bfa;
+    out property <color> on-accent: theme == "catppuccin" ? #1e1e2e : theme == "latte" ? #eff1f5 : theme == "nord" ? #2e3440 : theme == "ristretto" ? #2c2525 : theme == "rose-pine" ? #191724 : theme == "rose-dawn" ? #faf4ed : theme == "rose-moon" ? #232136 : theme == "tokyo" ? #1a1b26 : #1c1034;
+    out property <color> good: theme == "latte" ? #216449 : theme == "rose-dawn" ? #216449 : #68b99a;
+    out property <color> warn: theme == "latte" ? #815605 : theme == "rose-dawn" ? #815605 : #e3bd7a;
+    out property <color> bad: theme == "latte" ? #9f244a : theme == "rose-dawn" ? #9f244a : #f48f9e;
+}

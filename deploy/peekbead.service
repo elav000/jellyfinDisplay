@@ -1,13 +1,11 @@
 [Unit]
-Description=PeekBead kiosk backend
+Description=PeekBead web display
+After=network-online.target
 
 [Service]
-Type=simple
-WorkingDirectory=%h/peekbead
-ExecStart=%h/peekbead/.venv/bin/python -m peekbead
+ExecStart=%h/.local/bin/peekbead
 Restart=on-failure
 RestartSec=3
-UMask=0077
 
 [Install]
 WantedBy=default.target

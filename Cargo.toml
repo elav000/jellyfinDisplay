@@ -1,0 +1,3 @@
+[workspace]
+members = ["server", "native"]
+resolver = "3"

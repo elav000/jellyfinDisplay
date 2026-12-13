@@ -1,0 +1,114 @@
+[
+  {
+    "Id": "demo-tv-session",
+    "DeviceId": "demo-tv",
+    "DeviceName": "Living Room TV",
+    "Client": "Jellyfin for Android TV",
+    "UserName": "Alex",
+    "NowPlayingItem": {
+      "Id": "movie",
+      "Name": "Interstellar",
+      "Type": "Movie",
+      "ProductionYear": 2014,
+      "Genres": [
+        "Science Fiction"
+      ],
+      "RunTimeTicks": 101400000000,
+      "MediaStreams": [
+        {
+          "Type": "Video",
+          "Codec": "hevc",
+          "Height": 1080,
+          "BitRate": 8300000
+        }
+      ]
+    },
+    "PlayState": {
+      "PositionTicks": 41580000000,
+      "IsPaused": false,
+      "PlayMethod": "DirectPlay"
+    }
+  },
+  {
+    "Id": "demo-tablet-session",
+    "DeviceId": "demo-tablet",
+    "DeviceName": "Kitchen Tablet",
+    "Client": "Jellyfin Web",
+    "UserName": "Sam",
+    "NowPlayingItem": {
+      "Name": "The Signal",
+      "Type": "Episode",
+      "SeriesName": "The Observatory",
+      "ParentIndexNumber": 2,
+      "IndexNumber": 4,
+      "RunTimeTicks": 28000000000
+    },
+    "PlayState": {
+      "PositionTicks": 10800000000,
+      "IsPaused": true,
+      "PlayMethod": "DirectPlay"
+    }
+  },
+  {
+    "Id": "demo-audio-session",
+    "DeviceId": "demo-audio",
+    "DeviceName": "Desk Speakers",
+    "Client": "Finamp",
+    "UserName": "Sam",
+    "NowPlayingItem": {
+      "Name": "A Quiet Orbit",
+      "Type": "Audio",
+      "Artists": [
+        "Night Lines"
+      ],
+      "Album": "After Dark",
+      "MediaStreams": [
+        {
+          "Type": "Audio",
+          "Index": 0,
+          "BitRate": 985000,
+          "Codec": "flac",
+          "BitDepth": 16,
+          "SampleRate": 44100
+        }
+      ],
+      "RunTimeTicks": 4800000000
+    },
+    "PlayState": {
+      "PositionTicks": 640000000,
+      "IsPaused": false,
+      "PlayMethod": "DirectPlay"
+    }
+  },
+  {
+    "Id": "demo-laptop-session",
+    "DeviceId": "demo-laptop",
+    "DeviceName": "Laptop",
+    "Client": "Jellyfin Web",
+    "UserName": "Jordan",
+    "NowPlayingItem": {
+      "Name": "The Long Way to the Other Side of the World",
+      "Type": "Movie",
+      "ProductionYear": 2024,
+      "RunTimeTicks": 61800000000
+    },
+    "PlayState": {
+      "PositionTicks": 8600000000,
+      "IsPaused": false,
+      "PlayMethod": "DirectPlay"
+    }
+  },
+  {
+    "Id": "demo-projector-session",
+    "DeviceId": "demo-projector",
+    "DeviceName": "Projector",
+    "Client": "Jellyfin for Android TV",
+    "UserName": "Alex",
+    "NowPlayingItem": null,
+    "PlayState": {
+      "PositionTicks": 0,
+      "IsPaused": false,
+      "PlayMethod": "DirectPlay"
+    }
+  }
+]

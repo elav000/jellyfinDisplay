@@ -1,0 +1,527 @@
+import { Palette } from "std-widgets.slint";
+import { Colors } from "colors.slint";
+import { Action, Label, Note, Marquee } from "widgets.slint";
+import { Dashboard, Panels, ServicesScreen } from "panels.slint";
+export { Colors, Dashboard }
+export { DeviceRow, ServiceRow, CityRow, Named } from "panels.slint";
+
+component HeaderButton inherits Rectangle {
+    in property <string> label;
+    in property <string> path;
+    in property <bool> filled: false;
+    callback clicked();
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background: Colors.panel;
+    border-color: keys.has-focus ? Colors.accent : Colors.line;
+    border-width: 1px;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { root.clicked(); }
+    forward-focus: keys;
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                accept
+            } else { reject }
+        }
+    }
+    Path {
+        x: 14px;
+        y: 14px;
+        width: 16px;
+        height: 16px;
+        viewbox-width: 16;
+        viewbox-height: 16;
+        stroke: root.filled ? transparent : Colors.foreground;
+        stroke-width: 2px;
+        fill: root.filled ? Colors.foreground : transparent;
+        commands: root.path;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+component ClockFace inherits Rectangle {
+    in property <angle> hour-hand;
+    in property <angle> minute-hand;
+    in property <string> label;
+    width: 24px;
+    height: 24px;
+    border-width: 1px;
+    border-color: Colors.muted;
+    border-radius: 12px;
+    accessible-role: AccessibleRole.text;
+    accessible-label: label;
+    Rectangle {
+        transform-rotation: root.hour-hand;
+        Rectangle {
+            width: 1.5px;
+            height: 6px;
+            x: (parent.width - self.width) / 2;
+            y: parent.height / 2 - self.height;
+            background: Colors.foreground;
+            border-radius: 1px;
+        }
+    }
+    Rectangle {
+        transform-rotation: root.minute-hand;
+        Rectangle {
+            width: 1.5px;
+            height: 9px;
+            x: (parent.width - self.width) / 2;
+            y: parent.height / 2 - self.height;
+            background: Colors.accent;
+            border-radius: 1px;
+        }
+    }
+}
+
+component Control inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> primary: false;
+    callback activated();
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: keys.has-focus ? Colors.accent : primary ? Colors.foreground : transparent;
+    opacity: !enabled ? 0.5 : touch.pressed ? 0.65 : 1;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-enabled: enabled;
+    accessible-action-default => { if (root.enabled) { root.activated(); } }
+    forward-focus: keys;
+
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.activated();
+                accept
+            } else {
+                reject
+            }
+        }
+    }
+
+    Path {
+        width: 16px;
+        height: 16px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        viewbox-width: 16;
+        viewbox-height: 16;
+        fill: root.primary || keys.has-focus ? Colors.background : Colors.muted;
+        commands: root.glyph == "pause" ? "M3 2 H6 V14 H3 Z M10 2 H13 V14 H10 Z"
+            : root.glyph == "previous" ? "M2 2 H4 V14 H2 Z M13 2 L5 8 L13 14 Z"
+            : root.glyph == "next" ? "M12 2 H14 V14 H12 Z M3 2 L11 8 L3 14 Z"
+            : "M4 2 L13 8 L4 14 Z";
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.activated(); }
+    }
+}
+
+export component NowPlaying inherits Window {
+    title: "PeekBead";
+    preferred-width: 800px;
+    preferred-height: 480px;
+    min-width: 360px;
+    min-height: 240px;
+    background: Colors.background;
+
+    in property <string> track-title;
+    in property <string> artist;
+    in property <string> album;
+    in property <string> details;
+    in property <string> message: "Connecting to PeekBead…";
+    in property <string> device;
+    in property <string> device-id;
+    in property <string> format;
+    in property <string> clock;
+    in property <string> date;
+    in property <string> weather;
+    in property <string> weather-label;
+    in property <string> playback-state;
+    in property <string> message-detail;
+    in property <string> message-action;
+    in property <angle> hour-hand;
+    in property <angle> minute-hand;
+    in property <string> elapsed;
+    in property <string> remaining;
+    in property <string> error;
+    in property <image> cover;
+    in property <bool> has-cover;
+    in property <bool> can-control;
+    in property <bool> paused;
+    in property <bool> busy;
+    in property <bool> visible-view: true;
+    in property <bool> live;
+    out property <length> artwork-size: hero.cover-size;
+    private property <bool> menu-open;
+    private property <bool> header-shown: true;
+    private property <bool> hideable: Dashboard.screen == "jellyfin" && (playback-state == "playing" || playback-state == "paused") && message == "";
+    private property <bool> header-controls: !hideable || header-shown;
+    private property <bool> large: Dashboard.large-cover && has-cover && Dashboard.screen == "jellyfin" && message == "";
+
+    function toggle-header() {
+        if (root.hideable) {
+            root.header-shown = !root.header-shown;
+            if (!root.header-shown) { root.menu-open = false; }
+        }
+    }
+
+    function open-panel(name: string) {
+        root.menu-open = false;
+        Dashboard.navigate(name);
+    }
+
+    function close-panel() {
+        Dashboard.navigate("");
+        keyboard.focus();
+    }
+
+    changed hideable => { root.header-shown = true; }
+
+    Timer {
+        interval: 4000ms;
+        running: root.visible-view && root.hideable && root.header-shown && !root.menu-open && Dashboard.panel == "";
+        triggered => { root.header-shown = false; }
+    }
+    in property <float> progress;
+    callback control(string);
+    private property <length> inset: max(18px, min(40px, self.width * 0.045));
+    private property <length> subtitle-size: clamp(16px, self.width * 0.0275, 22.4px);
+    private property <length> footer-font-size: self.width <= 420px ? 11.52px : 12.48px;
+    forward-focus: keyboard;
+    init => {
+        keyboard.focus();
+        root.update-widget-colors();
+    }
+
+    function update-widget-colors() {
+        Palette.color-scheme = Colors.theme == "latte" || Colors.theme == "rose-dawn" ? ColorScheme.light : ColorScheme.dark;
+    }
+    changed background => { root.update-widget-colors(); }
+
+    keyboard := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.F11) {
+                root.full-screen = !root.full-screen;
+                accept
+            } else if (event.text == Key.Escape && Dashboard.panel != "") {
+                root.close-panel();
+                accept
+            } else if (event.text == Key.Escape && root.menu-open) {
+                root.menu-open = false;
+                accept
+            } else if (event.text == Key.Escape && root.full-screen) {
+                root.full-screen = false;
+                accept
+            } else {
+                reject
+            }
+        }
+
+        TouchArea { clicked => { root.toggle-header(); } }
+
+        if Dashboard.screen == "services": ServicesScreen {
+            x: root.inset;
+            y: 84px;
+            width: root.width - 2 * root.inset;
+            height: root.height - self.y - 14px;
+            manage => { root.open-panel("service-settings"); }
+        }
+
+        hero := Rectangle {
+            visible: Dashboard.screen == "jellyfin";
+            x: root.inset;
+            y: 0;
+            width: root.width - 2 * root.inset;
+            height: footer.y - 8px;
+            private property <length> cover-size: !root.has-cover ? 0px : root.large
+                ? max(0px, min(self.width, self.height - 32px))
+                : max(0px, min(self.width * 0.40, min(self.height - 28px, 480px)));
+
+            if root.has-cover: Image {
+                x: root.large ? (parent.width - self.width) / 2 : 0px;
+                y: root.large ? max(0px, (parent.height - self.height - 28px) / 2) : (parent.height - self.height) / 2;
+                width: hero.cover-size;
+                height: self.width;
+                source: root.cover;
+                image-fit: contain;
+                accessible-role: image;
+                accessible-label: "Album cover";
+            }
+
+            if root.message == "" && !root.large: VerticalLayout {
+                x: root.has-cover ? hero.cover-size + min(34px, hero.width * 0.05) : 0px;
+                width: hero.width - self.x;
+                alignment: center;
+                spacing: 4px;
+                if root.playback-state == "paused" || root.playback-state == "stale": Label {
+                    text: root.playback-state == "paused" ? "PAUSED" : "LAST REPORTED";
+                    color: Colors.accent;
+                    font-size: 12.48px;
+                    font-weight: 750;
+                    letter-spacing: 2px;
+                }
+                Marquee {
+                    text: root.track-title;
+                    font-size: clamp(35.2px, min(root.width * 0.0765, root.height * 0.13), 78.4px);
+                    font-weight: 720;
+                    letter-spacing-em: -0.045;
+                    fit: true;
+                    active: root.visible-view && Dashboard.screen == "jellyfin";
+                    repeat: Dashboard.scroll-repeat;
+                    reduced: Dashboard.reduce-motion;
+                    speed: Dashboard.scroll-speed;
+                }
+                if root.artist != "": Marquee { text: root.artist; font-size: root.subtitle-size; text-color: Colors.muted; reduced: Dashboard.reduce-motion; active: root.visible-view && Dashboard.screen == "jellyfin"; }
+                if root.album != "": Marquee { text: root.album; font-size: root.subtitle-size; text-color: Colors.muted; reduced: Dashboard.reduce-motion; active: root.visible-view && Dashboard.screen == "jellyfin"; }
+                if root.details != "": Marquee { text: root.details; font-size: clamp(13.6px, root.width * 0.02, 16px); text-color: Colors.muted; reduced: Dashboard.reduce-motion; active: root.visible-view && Dashboard.screen == "jellyfin"; }
+            }
+
+            if root.message == "" && root.large: Marquee {
+                y: parent.height - self.height;
+                height: 22px;
+                text: root.track-title;
+                text-color: Colors.foreground;
+                font-size: root.footer-font-size;
+                font-weight: 650;
+                letter-spacing-em: -0.02;
+                centered: true;
+                repeat: Dashboard.scroll-repeat;
+                reduced: Dashboard.reduce-motion;
+                speed: Dashboard.scroll-speed;
+                active: root.visible-view && Dashboard.screen == "jellyfin";
+            }
+
+            if root.message != "": VerticalLayout {
+                x: 8px;
+                y: 62px;
+                width: parent.width - 16px;
+                height: max(0px, parent.height - self.y);
+                alignment: center;
+                spacing: 12px;
+                Note { text: root.message; color: Colors.foreground; font-size: 30px; font-weight: 650; horizontal-alignment: center; }
+                if root.message-detail != "": Note { text: root.message-detail; horizontal-alignment: center; }
+                if root.message-action != "": HorizontalLayout {
+                    alignment: center;
+                    Action {
+                        label: root.message-action == "connection" ? "Open Quick Connect" : root.message-action == "updates" ? "Open Settings" : "Choose device";
+                        activated => { root.open-panel(root.message-action); }
+                    }
+                }
+            }
+        }
+
+        footer := Rectangle {
+            visible: Dashboard.screen == "jellyfin";
+            x: root.inset;
+            y: root.height - self.height - 14px;
+            width: root.width - 2 * root.inset;
+            height: root.can-control ? 70px : 26px;
+            private property <length> side-width: self.width * 0.19;
+            private property <length> side-time: 54px;
+
+            if root.error != "": Label {
+                x: 0;
+                y: -20px;
+                width: parent.width;
+                color: Colors.bad;
+                horizontal-alignment: center;
+                text: root.error;
+            }
+
+            if root.can-control: HorizontalLayout {
+                x: (parent.width - self.width) / 2;
+                y: 0;
+                width: 140px;
+                height: 44px;
+                spacing: 4px;
+                Control {
+                    glyph: "previous";
+                    label: "Previous track";
+                    enabled: !root.busy;
+                    activated => { root.control("PreviousTrack"); }
+                }
+                Control {
+                    glyph: root.paused ? "play" : "pause";
+                    label: root.paused ? "Play" : "Pause";
+                    primary: true;
+                    enabled: !root.busy;
+                    activated => { root.control("PlayPause"); }
+                }
+                Control {
+                    glyph: "next";
+                    label: "Next track";
+                    enabled: !root.busy;
+                    activated => { root.control("NextTrack"); }
+                }
+            }
+
+            Rectangle {
+                x: 0;
+                y: parent.height - self.height;
+                width: parent.width;
+                height: 18px;
+
+                Label { x: 0; width: footer.side-width; vertical-alignment: center; text: root.device; color: Colors.foreground; font-size: root.footer-font-size; }
+                if root.format != "": Rectangle {
+                    x: parent.width - self.width;
+                    y: (parent.height - self.height) / 2;
+                    width: min(footer.side-width, format-label.preferred-width + 12px);
+                    height: 21px;
+                    border-radius: 4px;
+                    border-width: 1px;
+                    border-color: Colors.accent.mix(Colors.line, 0.58);
+                    background: Colors.accent.with-alpha(0.05);
+                    format-label := Label {
+                        x: 6px;
+                        width: max(0px, parent.width - 12px);
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                        color: Colors.accent.mix(Colors.foreground, 0.65);
+                        font-size: root.width <= 420px ? 11.2px : 11.52px;
+                        font-weight: 600;
+                        text: root.format;
+                    }
+                }
+
+                if root.live: Label {
+                    text: "Live";
+                    color: Colors.accent;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                if root.elapsed != "" && !root.live: Rectangle {
+                    x: footer.side-width;
+                    width: parent.width - 2 * self.x;
+                    Label {
+                        x: 0;
+                        width: footer.side-time - 7px;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                        text: root.elapsed;
+                    }
+                    Label {
+                        x: parent.width - footer.side-time + 7px;
+                        width: footer.side-time - 7px;
+                        vertical-alignment: center;
+                        text: root.remaining;
+                    }
+                    Rectangle {
+                        x: footer.side-time;
+                        y: (parent.height - self.height) / 2;
+                        width: parent.width - 2 * self.x;
+                        height: 3px;
+                        border-radius: 2px;
+                        background: Colors.line;
+                        accessible-role: progress-indicator;
+                        accessible-label: "Playback progress";
+                        Rectangle {
+                            x: 0px;
+                            y: 0px;
+                            width: parent.width * root.progress;
+                            height: parent.height;
+                            border-radius: 2px;
+                            background: Colors.muted.with-alpha(0.55);
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            y: 0;
+            height: 72px;
+            width: parent.width;
+            background: root.header-controls ? Colors.background : transparent;
+            if root.header-controls: Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Colors.line;
+            }
+            if root.header-controls: TouchArea { clicked => { root.toggle-header(); } }
+            if root.header-controls: Label {
+                x: root.inset;
+                height: parent.height;
+                vertical-alignment: center;
+                text: Dashboard.screen == "services" ? "PeekBead" : "Jellyfin";
+                color: Colors.foreground;
+                font-size: root.width <= 420px ? 15.04px : 18.4px;
+                font-weight: 750;
+            }
+            HorizontalLayout {
+                x: root.inset;
+                width: parent.width - 2 * root.inset;
+                height: parent.height;
+                alignment: end;
+                spacing: 10px;
+                if root.header-controls: VerticalLayout {
+                    alignment: center;
+                    HeaderButton {
+                        label: "Display menu";
+                        filled: true;
+                        path: "M6.3 1 H9.7 L10.1 2.8 L11.7 3.8 L13.4 3.2 L15.1 6.1 L13.8 7.4 V8.6 L15.1 9.9 L13.4 12.8 L11.7 12.2 L10.1 13.2 L9.7 15 H6.3 L5.9 13.2 L4.3 12.2 L2.6 12.8 L0.9 9.9 L2.2 8.6 V7.4 L0.9 6.1 L2.6 3.2 L4.3 3.8 L5.9 2.8 Z M10.3 8 A2.3 2.3 0 1 0 5.7 8 A2.3 2.3 0 1 0 10.3 8 Z";
+                        clicked => { root.menu-open = !root.menu-open; }
+                    }
+                }
+                if root.header-controls: VerticalLayout {
+                    alignment: center;
+                    HeaderButton {
+                        label: root.full-screen ? "Exit fullscreen" : "Enter fullscreen";
+                        path: root.full-screen ? "M1 6 H6 V1 M10 1 V6 H15 M1 10 H6 V15 M10 15 V10 H15"
+                            : "M1 6 V1 H6 M10 1 H15 V6 M1 10 V15 H6 M10 15 H15 V10";
+                        clicked => { root.full-screen = !root.full-screen; }
+                    }
+                }
+                if !root.large && root.weather != "": Label {
+                    text: root.weather;
+                    accessible-label: root.weather-label;
+                    font-size: root.width <= 420px ? 12.48px : 14.08px;
+                    font-weight: 500;
+                    vertical-alignment: center;
+                }
+                if !root.large: Label { text: root.date; font-size: root.width <= 420px ? 12.48px : 14px; vertical-alignment: center; }
+                if !root.large && Dashboard.clock-mode != "analog": Label { text: root.clock; font-size: root.width <= 420px ? 12.48px : 16px; font-weight: 500; vertical-alignment: center; }
+                if !root.large && Dashboard.clock-mode == "analog": VerticalLayout {
+                    alignment: center;
+                    ClockFace { hour-hand: root.hour-hand; minute-hand: root.minute-hand; label: root.clock; }
+                }
+            }
+        }
+
+        if root.menu-open: TouchArea {
+            clicked => { root.menu-open = false; }
+        }
+        if root.menu-open: Rectangle {
+            x: parent.width - root.inset - self.width;
+            y: 64px;
+            width: 172px;
+            height: 200px;
+            border-radius: 10px;
+            border-color: Colors.line;
+            border-width: 1px;
+            background: Colors.background;
+            VerticalLayout {
+                padding: 6px;
+                spacing: 4px;
+                Action { label: "Devices"; activated => { root.open-panel("devices"); } }
+                Action { label: "Modules"; activated => { root.open-panel("modules"); } }
+                Action { label: "Settings"; activated => { root.open-panel("settings"); } }
+                Action { label: "About"; activated => { root.open-panel("about"); } }
+            }
+        }
+        if Dashboard.panel != "": Panels {
+            close => { root.close-panel(); }
+        }
+    }
+}
