@@ -212,7 +212,24 @@ button.clock {
   padding-inline: 8px 0;
 }
 .header-glance { gap: 8px; flex: none; }
-button.fullscreen-toggle { display: grid; place-items: center; flex: none; width: 44px; padding: 0; }
+button.header-icon { display: grid; place-items: center; flex: none; width: 44px; padding: 0; }
+.gear-icon { font-size: 1.4rem; line-height: 1; }
+.header-menu { position: relative; }
+.display-menu {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  display: grid;
+  min-width: 9rem;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  box-shadow: 0 8px 18px rgb(0 0 0 / 18%);
+}
+.display-menu button { text-align: start; border-color: transparent; }
+.display-date { color: var(--muted); font-size: .875rem; white-space: nowrap; }
 .fullscreen-icon {
   display: grid;
   grid-template: repeat(2, 6px) / repeat(2, 6px);
@@ -543,6 +560,7 @@ form, #setup-wait { display: grid; gap: 12px; justify-items: start; }
   .top-actions { width: 100%; flex-wrap: wrap; }
   .header-buttons { flex: none; }
   .header-glance { margin-inline-start: auto; }
+  .display-menu { inset-inline: 0 auto; }
 }
 @media (max-width: 610px) {
   .top-actions, .header-buttons, .header-glance { gap: 5px; }
@@ -562,6 +580,7 @@ form, #setup-wait { display: grid; gap: 12px; justify-items: start; }
   .foot .stream-badge { gap: 4px; font-size: .7rem; }
   .foot .footer-icon { display: none; }
   .header-buttons button, button.clock, button.weather-widget { font-size: .78rem; padding-inline: 5px; }
+  .display-date { font-size: .78rem; }
   .theme-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .brand { font-size: .94rem; }
 }

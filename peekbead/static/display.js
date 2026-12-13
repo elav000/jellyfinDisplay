@@ -6,6 +6,8 @@ import { createServices } from "./services-screen.js";
 const dialog = $("#panel");
 const header = $(".top");
 const headerButtons = $(".header-buttons");
+const displayMenu = $("#display-menu");
+const menuButton = $("#display-menu-button");
 const fullscreenButton = $("#fullscreen-button");
 const fullscreenError = $("#fullscreen-error");
 const HEADER_IDLE_MS = 5000;
@@ -23,6 +25,7 @@ const clockFormats = {
   "12-hour": new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit", hourCycle: "h12" }),
   "24-hour": new Intl.DateTimeFormat([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
 };
+const dateFormat = new Intl.DateTimeFormat([], { weekday: "short", month: "short", day: "numeric" });
 
 let snapshot = null;
 let panel = null;
@@ -42,6 +45,10 @@ let weatherResults = [];
 let weatherSearchId = 0;
 
 function openPanel(name) {
+  if (!displayMenu.hidden) {
+    setDisplayMenu(false);
+    menuButton.focus();
+  }
   const previous = panel;
   panels[previous]?.close?.();
   panel = name;
@@ -131,9 +138,15 @@ function renderWeather() {
   widget.setAttribute("aria-label", `Clock and weather settings. ${description}`);
 }
 
+function setDisplayMenu(open) {
+  displayMenu.hidden = !open;
+  menuButton.setAttribute("aria-expanded", String(open));
+}
+
 function hideHeader() {
   if (!headerCanHide) return;
   clearTimeout(headerTimer);
+  setDisplayMenu(false);
   header.classList.add("controls-hidden");
   headerButtons.inert = true;
 }
@@ -142,7 +155,7 @@ function revealHeader() {
   clearTimeout(headerTimer);
   header.classList.remove("controls-hidden");
   headerButtons.inert = false;
-  if (headerCanHide && !dialog.open) {
+  if (headerCanHide && displayMenu.hidden && !dialog.open) {
     headerTimer = setTimeout(() => {
       if (dialog.open || headerButtons.querySelector(":focus-visible")) return;
       hideHeader();
@@ -151,7 +164,7 @@ function revealHeader() {
 }
 
 function isHeaderBackground(target) {
-  return target instanceof Element && header.contains(target) && !target.closest("button");
+  return target instanceof Element && header.contains(target) && !target.closest("button, #display-menu");
 }
 
 function revealOnInteraction(event) {
@@ -352,6 +365,22 @@ window.addEventListener("pageshow", () => setPageActive(!document.hidden));
 
 $("#modules-button").onclick = () => openPanel("modules");
 $("#settings-button").onclick = () => openPanel("settings");
+menuButton.onclick = () => {
+  setDisplayMenu(displayMenu.hidden);
+  revealHeader();
+};
+document.addEventListener("click", (event) => {
+  if (displayMenu.hidden || menuButton.contains(event.target) || displayMenu.contains(event.target)) return;
+  setDisplayMenu(false);
+  revealHeader();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || displayMenu.hidden) return;
+  event.preventDefault();
+  setDisplayMenu(false);
+  menuButton.focus();
+  revealHeader();
+});
 fullscreenButton.hidden = !document.fullscreenEnabled;
 fullscreenButton.onclick = toggleFullscreen;
 document.addEventListener("fullscreenchange", updateFullscreen);
@@ -398,6 +427,14 @@ $("#glance-form").onsubmit = async (event) => {
 };
 function updateClock() {
   const now = new Date();
+  const date = $("#display-date");
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  const today = `${now.getFullYear()}-${month}-${day}`;
+  if (date.dateTime !== today) {
+    date.dateTime = today;
+    date.textContent = dateFormat.format(now);
+  }
   const clock = displayTime(now);
   const analog = clockMode() === "analog";
   const dial = $("#analog-clock");

@@ -342,7 +342,8 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
   }
 
   function canHideHeader() {
-    return online && !snapshot.updatesPaused && snapshot.status === "ready" && selectedDevice()?.state === "playing";
+    return online && !snapshot.updatesPaused && snapshot.status === "ready" &&
+      ["playing", "paused"].includes(selectedDevice()?.state);
   }
 
   function retainHiddenHeader(event) {

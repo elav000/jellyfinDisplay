@@ -11,19 +11,27 @@
   <header class="top">
     <div class="brand"><span class="mark" aria-hidden="true"></span><span id="brand-label">Jellyfin</span><span id="demo" class="badge" hidden>Demo</span></div>
     <div class="top-actions">
-      <nav class="header-buttons" aria-label="Display controls">
-        <button id="devices-button" type="button">Devices</button>
-        <button id="modules-button" type="button">Modules</button>
-        <button id="settings-button" type="button">Settings</button>
-        <button id="fullscreen-button" class="fullscreen-toggle" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" hidden>
+      <div class="header-buttons">
+        <div class="header-menu">
+          <button id="display-menu-button" class="header-icon" type="button" aria-label="Display menu" title="Display menu" aria-expanded="false" aria-controls="display-menu">
+            <span class="gear-icon" aria-hidden="true">⚙︎</span>
+          </button>
+          <nav id="display-menu" class="display-menu" aria-label="Display menu" hidden>
+            <button id="devices-button" type="button">Devices</button>
+            <button id="modules-button" type="button">Modules</button>
+            <button id="settings-button" type="button">Settings</button>
+          </nav>
+        </div>
+        <button id="fullscreen-button" class="header-icon fullscreen-toggle" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" hidden>
           <span class="fullscreen-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         </button>
         <p id="fullscreen-error" class="fullscreen-error" role="status" hidden></p>
-      </nav>
+      </div>
       <div class="header-glance">
         <button id="weather-button" class="weather-widget" type="button" hidden>
           <span id="weather-symbol" aria-hidden="true"></span><span id="weather-temperature"></span>
         </button>
+        <time id="display-date" class="display-date"></time>
         <button id="clock-button" class="clock" aria-label="Show controls" type="button">
           <time id="clock"></time>
           <span id="analog-clock" class="analog-clock" aria-hidden="true" hidden>
