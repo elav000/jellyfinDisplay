@@ -248,7 +248,7 @@ class Display:
         try:
             config = await jellyfin.quick_connect(
                 url,
-                "jellyfin-display-" + uuid4().hex,
+                "peekbead-" + uuid4().hex,
                 shared,
                 lambda code: self.show_setup("waiting", code=code),
                 allow_admin=allow_admin,

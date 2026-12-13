@@ -1,5 +1,5 @@
 [project]
-name = "jellyfin-display"
+name = "peekbead"
 version = "0.1.0"
 description = "PeekBead, a touchscreen kiosk for Jellyfin and home services"
 license = "MIT"

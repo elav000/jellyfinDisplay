@@ -3,8 +3,8 @@ Description=PeekBead kiosk backend
 
 [Service]
 Type=simple
-WorkingDirectory=%h/jellyfinDisplay
-ExecStart=%h/jellyfinDisplay/.venv/bin/python -m jellyfin_display
+WorkingDirectory=%h/peekbead
+ExecStart=%h/peekbead/.venv/bin/python -m peekbead
 Restart=on-failure
 RestartSec=3
 UMask=0077

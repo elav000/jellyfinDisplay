@@ -5,11 +5,11 @@ from tempfile import NamedTemporaryFile
 
 
 def data_dir() -> Path:
-    custom_dir = os.environ.get("JELLYFIN_DISPLAY_HOME")
+    custom_dir = os.environ.get("PEEKBEAD_HOME")
     if custom_dir:
         return Path(custom_dir).expanduser()
     config_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-    return config_home / "jellyfin-display"
+    return config_home / "peekbead"
 
 
 def read_json(path: Path) -> dict:

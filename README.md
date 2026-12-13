@@ -10,7 +10,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run th
 
 ```sh
 uv sync --locked --python 3.12
-uv run --locked --python 3.12 python -m jellyfin_display --demo
+uv run --locked --python 3.12 python -m peekbead --demo
 ```
 
 Open [the local display](http://127.0.0.1:8765) in a browser. Use an 800 × 480 viewport to preview the original Touch Display. Demo mode includes four active playback sessions, an idle device, and sample services.
@@ -35,7 +35,7 @@ Open **Settings → Clock & weather** to choose a 12-hour, 24-hour, or analog cl
 
 The kiosk web server listens on `127.0.0.1:8765`.
 
-To sign in again or change servers, open **Settings → Jellyfin connection**. To revoke an old connection from Jellyfin, remove the matching **Now Playing Display** entry from Jellyfin’s Devices page. Settings default to `~/.config/jellyfin-display/`. Set `JELLYFIN_DISPLAY_HOME` to use another local directory.
+To sign in again or change servers, open **Settings → Jellyfin connection**. To revoke an old connection from Jellyfin, remove the matching **Now Playing Display** entry from Jellyfin’s Devices page. Settings default to `~/.config/peekbead/`. Set `PEEKBEAD_HOME` to use another local directory.
 
 ## Add home services
 
@@ -49,23 +49,23 @@ To add another built-in screen, add its data collection in the Python backend an
 2. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). If Chromium or curl are missing, install them with `sudo apt install chromium curl`. Run the following as the same user that logs into the desktop.
 
    ```sh
-   git clone https://github.com/elav000/peekbead.git ~/jellyfinDisplay
-   cd ~/jellyfinDisplay
+   git clone https://github.com/elav000/peekbead.git ~/peekbead
+   cd ~/peekbead
    uv sync --locked --python /usr/bin/python3
-   install -D -m 644 deploy/jellyfin-display.service ~/.config/systemd/user/jellyfin-display.service
+   install -D -m 644 deploy/peekbead.service ~/.config/systemd/user/peekbead.service
    systemctl --user daemon-reload
-   systemctl --user enable --now jellyfin-display.service
+   systemctl --user enable --now peekbead.service
    ```
 
 3. Add the following line to `~/.config/labwc/autostart`. The launcher waits for the local backend before starting Chromium.
 
    ```sh
-   "$HOME/jellyfinDisplay/deploy/launch-kiosk.sh" &
+   "$HOME/peekbead/deploy/launch-kiosk.sh" &
    ```
 
 4. Log out and back in or reboot. The screen should open to Jellyfin setup. Check that the kiosk fills the screen, the touch targets register, and the display recovers when the network reconnects. The last module choice is saved in Chromium’s kiosk profile.
 
-Check backend logs with `journalctl --user -u jellyfin-display.service -e`. After updating the project, run `uv sync --locked --python /usr/bin/python3` and `systemctl --user restart jellyfin-display.service`. To exit Chromium for troubleshooting, use Alt+F4 with a keyboard. To stop it launching next login, remove the kiosk line from `~/.config/labwc/autostart`.
+Check backend logs with `journalctl --user -u peekbead.service -e`. After updating the project, run `uv sync --locked --python /usr/bin/python3` and `systemctl --user restart peekbead.service`. To exit Chromium for troubleshooting, use Alt+F4 with a keyboard. To stop it launching next login, remove the kiosk line from `~/.config/labwc/autostart`.
 
 ## Credits
 

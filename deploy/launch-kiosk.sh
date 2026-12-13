@@ -6,5 +6,5 @@ until curl --silent --fail --max-time 2 "$url/health" >/dev/null; do
     sleep 2
 done
 
-profile="${XDG_DATA_HOME:-$HOME/.local/share}/jellyfin-display/chromium"
+profile="${XDG_DATA_HOME:-$HOME/.local/share}/peekbead/chromium"
 exec chromium --kiosk --no-first-run --noerrdialogs --user-data-dir="$profile" "$url"
