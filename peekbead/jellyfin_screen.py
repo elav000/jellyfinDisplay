@@ -6,6 +6,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import httpx
+from starlette.exceptions import HTTPException
 
 from . import jellyfin
 from .config import load, write_json
@@ -312,6 +313,33 @@ class JellyfinScreen:
 
     async def change_selection(self, payload: dict) -> None:
         self.select(payload.get("action"), payload.get("id"), payload.get("name"))
+
+    async def change_playback(self, payload: dict) -> dict:
+        command = payload.get("command")
+        if command not in ("PreviousTrack", "PlayPause", "NextTrack"):
+            raise ValueError("Choose Previous, Play/Pause, or Next.")
+        device_id = self.devices.selected
+        session_id = self.devices.current.get(device_id, {}).get("control_session")
+        if (
+            self.status != "ready"
+            or self.updates_paused
+            or not self.viewing
+            or not session_id
+            or payload.get("id") != device_id
+        ):
+            raise HTTPException(409, "The displayed player is no longer available for control.")
+        try:
+            await jellyfin.send_playstate(self.config, session_id, command)
+        except httpx.HTTPStatusError as error:
+            code = error.response.status_code
+            if code in (401, 403):
+                raise HTTPException(403, "Jellyfin denied control of this player.") from None
+            if code == 404:
+                raise HTTPException(409, "The playback session has ended.") from None
+            raise HTTPException(502, "Jellyfin could not send the playback command.") from None
+        except (httpx.RequestError, TimeoutError):
+            raise HTTPException(502, "Could not reach Jellyfin. Try again shortly.") from None
+        return {"ok": True}
 
     async def change_setup(self, payload: dict) -> None:
         if self.demo:

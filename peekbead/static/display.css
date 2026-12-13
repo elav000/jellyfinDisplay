@@ -359,6 +359,30 @@ main {
 }
 .subtitle { font-size: clamp(1rem, 2.75vw, 1.4rem); }
 .track-details { font-size: clamp(.85rem, 2vw, 1rem); }
+.playback-buttons { display: flex; gap: 6px; margin-top: 10px; }
+.playback-buttons button { display: grid; place-items: center; width: 44px; padding: 0; }
+.playback-buttons button[aria-disabled="true"] { opacity: .55; cursor: default; }
+.playback-buttons span { display: flex; align-items: center; gap: 2px; }
+.playback-buttons span::before {
+  content: "";
+  border-block: 6px solid transparent;
+  border-inline-start: 9px solid currentColor;
+}
+.playback-buttons [data-playback="PreviousTrack"] span { transform: scaleX(-1); }
+.playback-buttons button:not(#play-pause) span::after {
+  content: "";
+  width: 2px;
+  height: 12px;
+  background: currentColor;
+}
+#play-pause[data-paused="false"] span::before {
+  width: 4px;
+  height: 12px;
+  border-block: 0;
+  border-inline: 3px solid currentColor;
+}
+#playback-error { color: var(--bad); font-size: .82rem; }
+#playback-error:not(:empty) { margin-top: 5px; }
 .media .marquee {
   display: block;
   overflow: hidden;

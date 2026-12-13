@@ -1,8 +1,11 @@
-import { $, element, text, status, renderList } from "./ui.js";
+import { $, element, text, status, renderList, requestCommand } from "./ui.js";
 
 export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
   const albumArt = $("#album-art");
   const mediaText = $(".media-text");
+  const playbackControls = $("#playback-controls");
+  const playbackButtons = playbackControls.querySelectorAll("button");
+  const playPause = $("#play-pause");
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const marqueeFields = ["title", "subtitle", "album", "track-details"].map((id) => ({
     field: $("#" + id), content: $("#" + id + "-text"), signature: "", distance: 0, animation: null,
@@ -30,6 +33,7 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
   let coverDraft = null;
   let appliedCoverStyle = null;
   let marqueeFrame = null;
+  let sendingPlayback = false;
 
   function scrollSettings(item) {
     return item.fitTitle ? snapshot?.titleScroll ?? DEFAULT_TITLE_SCROLL : DEFAULT_TITLE_SCROLL;
@@ -200,6 +204,8 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
 
   function message(title, detail, action = null, label = "", kicker = "PeekBead") {
     $("#playing").hidden = true;
+    playbackControls.hidden = true;
+    text("#playback-error", "");
     $("#timeline").hidden = true;
     renderArtwork();
     streamBadge();
@@ -255,6 +261,11 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
     $("#subtitle").hidden = !subtitle;
     $("#album").hidden = !album;
     $("#track-details").hidden = !trackDetails;
+    playbackControls.hidden = !device.canControlPlayback;
+    const paused = device.state === "paused";
+    playPause.dataset.paused = String(paused);
+    playPause.title = paused ? "Play" : "Pause";
+    playPause.setAttribute("aria-label", playPause.title);
     renderArtwork(play.artworkUrl);
     if (titleChanged || subtitleChanged || albumChanged || trackDetailsChanged) scheduleMarquees();
     status($("#footer-status"), null, play.method);
@@ -348,12 +359,13 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
 
   function retainHiddenHeader(event) {
     return event.target instanceof Element &&
-      event.target.closest("#title, .media-meta > p") &&
+      event.target.closest("#title, .media-meta > p, .playback-buttons") &&
       (event.type === "pointerdown" || event.key === "Enter" || event.key === " ");
   }
 
   function sync(state, connected) {
     const previousScroll = snapshot?.titleScroll ?? DEFAULT_TITLE_SCROLL;
+    if (state?.selected !== snapshot?.selected) text("#playback-error", "");
     snapshot = state;
     online = connected;
     const currentScroll = snapshot?.titleScroll ?? DEFAULT_TITLE_SCROLL;
@@ -380,6 +392,25 @@ export function createJellyfin({ openPanel, backPanel, send, displayTime }) {
   }
 
   $("#devices-button").onclick = () => openPanel("devices");
+  for (const button of playbackButtons) {
+    button.onclick = async () => {
+      const device = selectedDevice();
+      if (sendingPlayback || !active || playbackControls.hidden || !device?.canControlPlayback) return;
+      sendingPlayback = true;
+      for (const button of playbackButtons) button.setAttribute("aria-disabled", "true");
+      text("#playback-error", "");
+      try {
+        await requestCommand("playback", { id: device.id, command: button.dataset.playback });
+      } catch (error) {
+        if (selectedDevice()?.id === device.id && !playbackControls.hidden) {
+          text("#playback-error", error.message);
+        }
+      } finally {
+        sendingPlayback = false;
+        for (const button of playbackButtons) button.removeAttribute("aria-disabled");
+      }
+    };
+  }
   $("#jellyfin-updates-button").onclick = () => send("jellyfin-updates", { paused: !snapshot.updatesPaused });
   $("#message-action").onclick = () => mainAction && openPanel(mainAction);
   albumArt.onload = () => {

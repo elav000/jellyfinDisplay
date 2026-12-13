@@ -198,6 +198,67 @@ class JellyfinViewingTests(unittest.IsolatedAsyncioTestCase):
             )
         )
 
+    async def test_playback_commands_target_only_the_selected_controllable_session(self):
+        session_id = "a" * 32
+        session = {
+            "Id": session_id,
+            "UserId": "demo",
+            "DeviceId": "player",
+            "SupportsRemoteControl": True,
+            "NowPlayingItem": {"Type": "Audio", "Name": "A Quiet Orbit"},
+        }
+        sent = []
+
+        def respond(request):
+            if request.method == "GET":
+                return httpx.Response(200, json=[session])
+            sent.append(request.url.path)
+            return httpx.Response(204)
+
+        self.mock_jellyfin(respond)
+        async with (
+            self.app.router.lifespan_context(self.app),
+            httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=self.app), base_url="http://localhost"
+            ) as client,
+            snapshots(self.app) as (frame, view),
+        ):
+            view("jellyfin")
+            while json.loads(await frame())["status"] != "ready":
+                pass
+            reply = await client.post(
+                "/api/selection", headers=ORIGIN, json={"action": "select", "id": "player"}
+            )
+            self.assertEqual(reply.status_code, 200)
+            snapshot = await frame()
+            self.assertTrue(json.loads(snapshot)["devices"][0]["canControlPlayback"])
+            self.assertNotIn(session_id, snapshot)
+            for command in ("PreviousTrack", "PlayPause", "NextTrack"):
+                reply = await client.post(
+                    "/api/playback", headers=ORIGIN, json={"command": command, "id": "player"}
+                )
+                self.assertEqual(reply.json(), {"ok": True})
+            for command, device, headers, expected in (
+                ("PlayPause", "other", ORIGIN, 409),
+                ("Stop", "player", ORIGIN, 400),
+                ("PlayPause", "player", {}, 403),
+            ):
+                reply = await client.post(
+                    "/api/playback", headers=headers, json={"command": command, "id": device}
+                )
+                self.assertEqual(reply.status_code, expected)
+            view("services")
+            while json.loads(await frame())["status"] != "connecting":
+                pass
+            reply = await client.post(
+                "/api/playback", headers=ORIGIN, json={"command": "NextTrack", "id": "player"}
+            )
+            self.assertEqual(reply.status_code, 409)
+            self.assertEqual(sent, [
+                f"/Sessions/{session_id}/Playing/{command}"
+                for command in ("PreviousTrack", "PlayPause", "NextTrack")
+            ])
+
     async def test_polls_only_while_any_viewer_shows_jellyfin(self):
         requests = asyncio.Queue()
 

@@ -1,5 +1,14 @@
 export const $ = (selector) => document.querySelector(selector);
 
+export async function requestCommand(endpoint, payload) {
+  const response = await fetch("/api/" + endpoint, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error ?? "Could not update the display.");
+  return result;
+}
+
 export function element(tag, value, classes) {
   const node = document.createElement(tag);
   node.textContent = value ?? "";

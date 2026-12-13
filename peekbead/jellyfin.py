@@ -166,6 +166,15 @@ async def sessions(jellyfin: httpx.AsyncClient, config: dict) -> tuple[str, list
     return "unavailable", []
 
 
+async def send_playstate(config: dict, session_id: str, command: str) -> None:
+    async with (
+        client(config["url"], config["device_id"], config["token"]) as jellyfin,
+        asyncio.timeout(6),
+    ):
+        response = await jellyfin.post(f"Sessions/{session_id}/Playing/{command}")
+        response.raise_for_status()
+
+
 async def fetch_artwork(config: dict, references: Artwork) -> tuple[bytes, str] | None:
     try:
         async with (

@@ -1,4 +1,4 @@
-import { $, element, text, status, renderList } from "./ui.js";
+import { $, element, text, status, renderList, requestCommand } from "./ui.js";
 
 import { createJellyfin } from "./jellyfin-screen.js";
 import { createServices } from "./services-screen.js";
@@ -91,11 +91,7 @@ async function send(endpoint, payload) {
   const version = panelVersion;
   $("#panel-error").hidden = true;
   try {
-    const response = await fetch("/api/" + endpoint, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error ?? "Could not update the display.");
+    const result = await requestCommand(endpoint, payload);
     return dialog.open && version === panelVersion ? result : false;
   } catch (error) {
     if (!dialog.open || version !== panelVersion) return false;

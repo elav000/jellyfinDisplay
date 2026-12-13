@@ -148,6 +148,7 @@ class Display:
                 self.jellyfin.failed,
                 {
                     "selection": self.jellyfin.change_selection,
+                    "playback": self.jellyfin.change_playback,
                     "setup": self.jellyfin.change_setup,
                     "jellyfin-updates": self.jellyfin.change_updates,
                 },

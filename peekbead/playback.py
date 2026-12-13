@@ -318,6 +318,11 @@ class Devices:
                 "state": state,
                 "user": string(session.get("UserName")) or None,
                 "playback": playback,
+                "control_session": item_key(session.get("Id"))
+                if state in {"playing", "paused"}
+                and item.get("Type") == "Audio"
+                and session.get("SupportsRemoteControl") is True
+                else None,
                 "artwork": music_artwork(item),
                 "albumId": item_key(item.get("AlbumId"))
                 if item.get("Type") == "Audio"
@@ -364,6 +369,7 @@ class Devices:
                         "position": position,
                         "advanceFor": remaining,
                     }
+                    row["canControlPlayback"] = bool(observed["control_session"])
             result.append(row)
         return sorted(
             result,
