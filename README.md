@@ -25,6 +25,10 @@ Open [the local display](http://127.0.0.1:8765) in a browser. Use an 800 × 480 
 
 From **Devices**, select a device and tap **Rename device** to set a nickname for this kiosk. **Use Jellyfin name** restores the original label. The kiosk keeps the same device ID and pin when the nickname changes.
 
+The kiosk checks playback about every four seconds while at least one visible browser tab is showing the Jellyfin module. It stops when the last viewer switches modules, hides the tab, or leaves the page. Returning to Jellyfin triggers an immediate check.
+
+Use **Settings → Jellyfin → Updates** to pause or resume playback checks and artwork requests. The setting persists across restarts.
+
 While playback is active, the header controls fade after five seconds of inactivity. Tap a blank spot in the header to hide the controls immediately or show them again. The clock stays visible and also brings the controls back. Tapping the title or artist line replays overflowing text. The footer shows the playback method and a badge for the codec, bit depth, sample rate, and bitrate when Jellyfin reports them.
 
 Open **Settings → Album cover** to preview and save the image fit, corner radius, and edge softness. **Fill square** crops the edges of rectangular covers to fill the tile. **Show entire cover** fits the full image inside it.
@@ -35,13 +39,19 @@ Open **Settings → Clock & weather** to choose a 12-hour, 24-hour, or analog cl
 
 The kiosk web server listens on `127.0.0.1:8765`.
 
-To sign in again or change servers, open **Settings → Jellyfin connection**. To revoke an old connection from Jellyfin, remove the matching **Now Playing Display** entry from Jellyfin’s Devices page. Settings default to `~/.config/peekbead/`. Set `PEEKBEAD_HOME` to use another local directory.
+To sign in again or change servers, open **Settings → Jellyfin → Connection**. To revoke an old connection from Jellyfin, remove the matching **Now Playing Display** entry from Jellyfin’s Devices page. Settings default to `~/.config/peekbead/`. Set `PEEKBEAD_HOME` to use another local directory.
 
 ## Add home services
 
 Open **Modules → Services → Manage services**. Add a friendly name and an HTTP(S) health URL for each NAS or container endpoint you want to check. The Pi checks the address every 30 seconds. It reports whether the endpoint answered, whether it required sign-in, and the HTTP status. Use a dedicated health endpoint for application checks. A sign-in page can return HTTP 200 even when a service behind it has a problem.
 
-To add another built-in screen, add its data collection in the Python backend and expose a browser-safe snapshot through the shared WebSocket. Add the screen and its selector to the kiosk interface. The theme, settings dialog, connection handling, and footer are shared.
+### Add a built-in module
+
+Register the module in `Display.features` with its browser-safe snapshot, optional collector, and command handlers. Keep credentials and raw provider responses in the backend. Collectors run independently and retry after unexpected failures. Give the module a degraded state so the display can show when its data is unavailable.
+
+Add the screen markup and a module file under `peekbead/static/`, then register its factory in `builtInScreens`. The shell owns navigation, the WebSocket, themes, the dialog, and which footer is visible. Each module owns its screen, optional footer content, and settings panels. Use Services as a small example.
+
+The [original spec](docs/Spec.md) records the initial design and acceptance checks for reference.
 
 ## Install on a Raspberry Pi 4
 

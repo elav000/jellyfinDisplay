@@ -46,9 +46,10 @@ async def find_locations(query: str) -> list[dict]:
             GEOCODING_URL, params={"name": query.strip(), "count": 5, "language": "en"}
         )
         response.raise_for_status()
-        results = response.json().get("results") or []
+        data = response.json()
+        results = data.get("results") if isinstance(data, dict) else None
     locations = []
-    for row in results:
+    for row in results if isinstance(results, list) else []:
         if not isinstance(row, dict):
             continue
         parts = [row.get(key) for key in ("name", "admin1", "country")]
@@ -85,14 +86,28 @@ async def forecast(client: httpx.AsyncClient, location: dict, unit: str) -> dict
         response.raise_for_status()
         current = response.json()["current"]
         temperature = current["temperature_2m"]
-        if type(temperature) not in (int, float) or not isfinite(temperature):
+        code, day = current["weather_code"], current["is_day"]
+        if (
+            type(temperature) not in (int, float)
+            or not isfinite(temperature)
+            or type(code) is not int
+            or not 0 <= code <= 99
+            or day not in (0, 1)
+        ):
             return None
         return {
             "temperature": round(temperature),
-            "code": current.get("weather_code"),
-            "day": current.get("is_day") != 0,
+            "code": code,
+            "day": bool(day),
         }
-    except (httpx.HTTPError, TimeoutError, ValueError, TypeError, KeyError):
+    except (
+        httpx.HTTPError,
+        TimeoutError,
+        ValueError,
+        TypeError,
+        KeyError,
+        OverflowError,
+    ):
         return None
 
 
@@ -118,7 +133,7 @@ class Glance:
         if self.location:
             self.status = "loading"
 
-    def change(self, payload: dict) -> None:
+    async def change(self, payload: dict) -> None:
         clock, unit = payload.get("clock"), payload.get("unit")
         if (
             not isinstance(clock, str)
@@ -145,6 +160,17 @@ class Glance:
             "status": self.status,
         }
 
+    def failed(self) -> None:
+        if monotonic() - self.last_success >= WEATHER_MAX_AGE:
+            self.observation = None
+        self.status = (
+            "stale"
+            if self.observation
+            else "unavailable"
+            if self.location
+            else "disabled"
+        )
+
     async def poll(self, publish) -> None:
         async with httpx.AsyncClient(timeout=6, trust_env=False) as client:
             while True:
@@ -162,12 +188,7 @@ class Glance:
                         delay = WEATHER_REFRESH
                     else:
                         delay = WEATHER_RETRY
-                        if (
-                            not self.observation
-                            or monotonic() - self.last_success >= WEATHER_MAX_AGE
-                        ):
-                            self.observation = None
-                        self.status = "stale" if self.observation else "unavailable"
+                        self.failed()
                     publish()
                 try:
                     await asyncio.wait_for(self.changed.wait(), timeout=delay)

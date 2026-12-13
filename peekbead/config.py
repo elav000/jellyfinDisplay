@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -20,6 +21,14 @@ def read_json(path: Path) -> dict:
     if not isinstance(value, dict):
         raise TypeError(f"Expected a JSON object in {path.name}.")
     return value
+
+
+def load(path: Path) -> dict:
+    try:
+        return read_json(path)
+    except (OSError, TypeError, ValueError):
+        logging.getLogger("uvicorn.error").warning("Could not read %s.", path.name)
+        return {}
 
 
 def write_json(path: Path, value: dict) -> None:

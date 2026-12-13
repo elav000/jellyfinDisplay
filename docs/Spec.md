@@ -1,5 +1,7 @@
 # Jellyfin Display — Raspberry Pi touchscreen kiosk
 
+Historical design reference. See the [README](../README.md) for current behavior and setup.
+
 ## Goal
 
 Build a touchscreen kiosk for the Raspberry Pi 4 and original Raspberry Pi 7-inch Touch Display v1.1. Target an 800 × 480 landscape viewport. Jellyfin is the default built-in module, and the kiosk can switch between Jellyfin and other home dashboards. The Pi reaches Jellyfin and home services over Tailscale.

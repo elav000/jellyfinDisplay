@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>PeekBead</title>
   <link rel="stylesheet" href="/static/display.css">
-  <script src="/static/display.js" defer></script>
+  <script src="/static/display.js" type="module"></script>
 </head>
 <body>
   <header class="top">
@@ -37,7 +37,11 @@
         <div class="media-text">
           <p id="kind" class="eyebrow"></p>
           <h1 id="title"><span id="title-text" class="marquee-content"></span></h1>
-          <p id="subtitle" class="subtitle"><span id="subtitle-text" class="marquee-content"></span></p>
+          <div class="media-meta">
+            <p id="subtitle" class="subtitle" hidden><span id="subtitle-text" class="marquee-content"></span></p>
+            <p id="album" class="subtitle" hidden><span id="album-text" class="marquee-content"></span></p>
+            <p id="track-details" class="track-details" hidden><span id="track-details-text" class="marquee-content"></span></p>
+          </div>
         </div>
       </div>
     </section>
@@ -58,21 +62,28 @@
   </main>
 
   <footer class="foot">
-    <div class="device-footer"><span class="footer-icon" aria-hidden="true"></span><span id="footer-text">Jellyfin</span></div>
-    <div id="timeline" class="timeline" hidden>
-      <span id="elapsed"></span>
-      <progress id="progress" max="1" value="0" aria-label="Playback progress"></progress>
-      <span id="remaining"></span>
+    <div id="jellyfin-footer" class="screen-footer" hidden>
+      <div class="device-footer"><span class="footer-icon" aria-hidden="true"></span><span id="footer-text" class="footer-label">Jellyfin</span></div>
+      <div id="timeline" class="timeline" hidden>
+        <span id="elapsed"></span>
+        <progress id="progress" max="1" value="0" aria-label="Playback progress"></progress>
+        <span id="remaining"></span>
+      </div>
+      <div class="footer-details">
+        <span id="footer-status" class="status footer-status"></span>
+        <span id="stream-badge" class="stream-badge" hidden><span id="stream-format"></span><span id="stream-bitrate"></span></span>
+      </div>
     </div>
-    <div class="footer-details">
-      <span id="footer-status" class="status"></span>
-      <span id="stream-badge" class="stream-badge" hidden><span id="stream-format"></span><span id="stream-bitrate"></span></span>
+    <div id="services-footer" class="screen-footer" hidden>
+      <div class="device-footer"><span class="footer-icon" aria-hidden="true"></span><span class="footer-label">Home network</span></div>
+      <span id="services-footer-status" class="status footer-status"></span>
     </div>
   </footer>
 
   <dialog id="panel" aria-labelledby="panel-title">
     <header class="panel-heading">
-      <h2 id="panel-title"></h2>
+      <button class="quiet" id="back-panel" type="button" hidden>Back</button>
+      <h2 id="panel-title" tabindex="-1"></h2>
       <button class="quiet" id="close-panel" type="button" autofocus>Close</button>
     </header>
     <div class="panel-scroll">
@@ -98,13 +109,27 @@
       </section>
       <section id="module-panel" class="module-list" hidden></section>
       <section id="settings-panel" hidden>
-        <h3>Theme</h3>
+        <ul class="settings-list">
+          <li><button type="button" data-panel="theme">Theme</button></li>
+          <li><button type="button" data-panel="cover">Album cover</button></li>
+          <li><button type="button" data-panel="titleScroll">Title scrolling</button></li>
+          <li><button type="button" data-panel="glance">Clock &amp; weather</button></li>
+          <li><button type="button" data-panel="jellyfinSettings">Jellyfin</button></li>
+        </ul>
+      </section>
+      <section id="theme-panel" hidden>
         <div id="theme-list" class="theme-list"></div>
-        <div class="settings-footer">
-          <button id="cover-settings-button" type="button">Album cover</button>
-          <button id="title-scroll-settings-button" type="button">Title scrolling</button>
-          <button id="glance-settings-button" type="button">Clock &amp; weather</button>
-          <button id="connection-button" type="button">Jellyfin connection</button>
+      </section>
+      <section id="jellyfin-settings-panel" hidden>
+        <ul class="settings-list">
+          <li><button id="connection-button" type="button" data-panel="setup">Connection</button></li>
+          <li><button type="button" data-panel="jellyfinUpdates">Updates</button></li>
+        </ul>
+      </section>
+      <section id="jellyfin-updates-panel" hidden>
+        <p id="jellyfin-updates-status" class="muted" aria-live="polite"></p>
+        <div class="panel-actions">
+          <button id="jellyfin-updates-button" type="button" disabled>Pause Jellyfin updates</button>
         </div>
       </section>
       <section id="cover-panel" hidden>
@@ -126,7 +151,6 @@
               <input id="cover-edge" type="range" min="0" max="32" step="1">
             </label>
             <div class="panel-actions">
-              <button id="cancel-cover" type="button">Cancel</button>
               <button class="primary" type="submit">Save style</button>
             </div>
           </div>
@@ -145,7 +169,6 @@
             <input id="title-scroll-speed" type="range" min="20" max="100" step="1">
           </label>
           <div class="panel-actions">
-            <button id="cancel-title-scroll" type="button">Cancel</button>
             <button class="primary" type="submit">Save scrolling</button>
           </div>
         </form>

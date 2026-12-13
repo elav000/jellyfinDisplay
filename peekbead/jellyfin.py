@@ -2,11 +2,11 @@ import asyncio
 import re
 from collections.abc import Callable
 from datetime import datetime
-from urllib.parse import urlsplit
 
 import httpx
 
-from .playback import Artwork
+from .network import http_url
+from .playback import Artwork, objects
 
 IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 MAX_ARTWORK_BYTES = 2 * 1024 * 1024
@@ -14,25 +14,6 @@ MAX_ARTWORK_BYTES = 2 * 1024 * 1024
 
 class JellyfinError(Exception):
     pass
-
-
-def http_url(value: str) -> str:
-    url = urlsplit(value.strip())
-    if (
-        url.scheme not in {"http", "https"}
-        or not url.hostname
-        or url.username is not None
-        or url.password is not None
-        or url.query
-        or url.fragment
-    ):
-        raise ValueError(
-            "Enter a valid HTTP(S) address without credentials, query parameters or a fragment."
-        )
-    try:
-        return str(httpx.URL(url.geturl()))
-    except httpx.InvalidURL:
-        raise ValueError("Enter a valid HTTP(S) address.") from None
 
 
 def client(url: str, device_id: str, token: str | None = None) -> httpx.AsyncClient:
@@ -151,11 +132,10 @@ def user_sessions(rows: list, user_id: str) -> list:
         if not isinstance(row, dict):
             continue
         owner = str(row.get("UserId") or "").replace("-", "").lower()
-        additional = row.get("AdditionalUsers") or []
+        additional = objects(row.get("AdditionalUsers"))
         if owner in {"", "0" * 32, user_id} or any(
             str(entry.get("UserId") or "").replace("-", "").lower() == user_id
             for entry in additional
-            if isinstance(entry, dict)
         ):
             result.append(row)
     return result

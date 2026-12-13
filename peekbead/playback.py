@@ -13,6 +13,22 @@ METHODS = {
 Artwork = tuple[tuple[str, str | None], ...]
 
 
+def mapping(value: object) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def objects(value: object) -> list[dict]:
+    return (
+        [row for row in value if isinstance(row, dict)]
+        if isinstance(value, list)
+        else []
+    )
+
+
+def string(value: object, default: str = "") -> str:
+    return value if isinstance(value, str) and value.strip() else default
+
+
 def item_key(value) -> str | None:
     if not isinstance(value, str):
         return None
@@ -30,7 +46,7 @@ def music_artwork(item: dict) -> Artwork:
     for index, (item_id, tag) in enumerate(
         (
             (item.get("AlbumId"), item.get("AlbumPrimaryImageTag")),
-            (item.get("Id"), (item.get("ImageTags") or {}).get("Primary")),
+            (item.get("Id"), mapping(item.get("ImageTags")).get("Primary")),
         )
     ):
         key = item_key(item_id)
@@ -63,21 +79,21 @@ def positive_int(value) -> int | None:
 
 
 def playback_metrics(item: dict, play: dict, session: dict) -> dict:
-    method = play.get("PlayMethod")
+    method = string(play.get("PlayMethod"))
     if method not in METHODS:
         return {}
-    transcode = session.get("TranscodingInfo") or {}
+    transcode = mapping(session.get("TranscodingInfo"))
     output = positive_int(transcode.get("Bitrate"))
     use_output_bitrate = method == "Transcode" or (
         method == "DirectStream" and output is not None
     )
 
-    sources = item.get("MediaSources") or []
+    sources = objects(item.get("MediaSources"))
     source_id = play.get("MediaSourceId")
     source = sources[0] if len(sources) == 1 else {}
     if source_id:
         source = next((row for row in sources if row.get("Id") == source_id), {})
-    streams = item.get("MediaStreams") or source.get("MediaStreams") or []
+    streams = objects(item.get("MediaStreams")) or objects(source.get("MediaStreams"))
     source_bitrate = positive_int(source.get("Bitrate"))
     if item.get("Type") == "Audio":
         audio = [stream for stream in streams if stream.get("Type") == "Audio"]
@@ -86,12 +102,17 @@ def playback_metrics(item: dict, play: dict, session: dict) -> dict:
         if index is not None:
             stream = next((row for row in audio if row.get("Index") == index), {})
         if method == "Transcode" and transcode.get("IsAudioDirect") is not True:
-            return {"bitrate": output, "audioCodec": transcode.get("AudioCodec")}
+            return {
+                "bitrate": output,
+                "audioCodec": string(transcode.get("AudioCodec")) or None,
+            }
         return {
             "bitrate": output
             if use_output_bitrate
             else positive_int(stream.get("BitRate")) or source_bitrate,
-            "audioCodec": stream.get("Codec") or transcode.get("AudioCodec"),
+            "audioCodec": string(stream.get("Codec"))
+            or string(transcode.get("AudioCodec"))
+            or None,
             "bitDepth": positive_int(stream.get("BitDepth")),
             "sampleRate": positive_int(stream.get("SampleRate")),
         }
@@ -109,11 +130,19 @@ def playback_metrics(item: dict, play: dict, session: dict) -> dict:
 
 
 def media_details(item: dict, play: dict, session: dict) -> dict:
-    kind = item.get("Type") or "Media"
-    title = item.get("Name") or "Unknown title"
-    year = item.get("ProductionYear")
-    genres = [value for value in item.get("Genres") or [] if isinstance(value, str)]
+    kind = string(item.get("Type"), "Media")
+    title = string(item.get("Name"), "Unknown title")
+    year = positive_int(item.get("ProductionYear")) or string(
+        item.get("ProductionYear")
+    )
+    raw_genres = item.get("Genres")
+    genres = (
+        [value for value in raw_genres if isinstance(value, str)]
+        if isinstance(raw_genres, list)
+        else []
+    )
     subtitle = " · ".join(str(part) for part in [year, *genres[:2]] if part)
+    music = {}
     if kind == "Episode":
         season, episode = item.get("ParentIndexNumber"), item.get("IndexNumber")
         end = item.get("IndexNumberEnd")
@@ -122,33 +151,39 @@ def media_details(item: dict, play: dict, session: dict) -> dict:
             number += f"E{episode:02d}"
             if type(end) is int and end > episode:
                 number += f"–{end:02d}"
-        if item.get("SeriesName"):
+        if series := string(item.get("SeriesName")):
             title, subtitle = (
-                item["SeriesName"],
+                series,
                 " · ".join(filter(None, [number, title])),
             )
         else:
             subtitle = number
     elif kind == "Audio":
-        artists = item.get("Artists") or [item.get("AlbumArtist")]
-        subtitle = " · ".join(
-            filter(None, [", ".join(filter(None, artists)), item.get("Album")])
+        artists = item.get("Artists")
+        artist = (
+            ", ".join(filter(None, map(string, artists)))
+            if isinstance(artists, list)
+            else ""
         )
+        artist = artist or string(item.get("AlbumArtist"))
+        album = string(item.get("Album"))
+        music = {"artist": artist, "album": album}
+        subtitle = " · ".join(filter(None, [artist, album]))
 
     live = bool(play.get("LiveStreamId")) or kind in {
         "TvChannel",
         "Channel",
         "LiveTvChannel",
     }
-    method = play.get("PlayMethod")
+    method = string(play.get("PlayMethod"))
     video = {}
     if method == "Transcode":
-        info = session.get("TranscodingInfo") or {}
+        info = mapping(session.get("TranscodingInfo"))
         video = {"Height": info.get("Height"), "Codec": info.get("VideoCodec")}
     elif method in {"DirectPlay", "DirectStream"}:
         tracks = [
             stream
-            for stream in item.get("MediaStreams") or []
+            for stream in objects(item.get("MediaStreams"))
             if stream.get("Type") == "Video"
         ]
         if len(tracks) == 1:
@@ -159,7 +194,7 @@ def media_details(item: dict, play: dict, session: dict) -> dict:
         part
         for part in [
             f"{height}p" if type(height) is int and height > 0 else "",
-            str(codec).upper() if codec else "",
+            string(codec).upper(),
         ]
         if part
     )
@@ -175,6 +210,7 @@ def media_details(item: dict, play: dict, session: dict) -> dict:
         "live": live,
         "method": METHODS.get(method),
         "diagnostics": diagnostics,
+        **music,
         **playback_metrics(item, play, session),
     }
 
@@ -207,16 +243,22 @@ class Devices:
             latest = max(group, key=lambda row: date(row.get("LastActivityDate")))
             device = {
                 "id": key,
-                "name": latest.get("DeviceName") or "Unnamed device",
-                "client": latest.get("Client") or "",
+                "name": string(
+                    latest.get("DeviceName"),
+                    self.known.get(key, {}).get("name", "Unnamed device"),
+                ),
+                "client": string(latest.get("Client")),
             }
             self.known[key] = device
             current[key] = {"state": "offline"}
             active = [row for row in group if row.get("IsActive") is not False]
             if not active:
                 continue
-            current[key] = {"state": "idle", "user": latest.get("UserName")}
-            playing = [row for row in active if row.get("NowPlayingItem")]
+            current[key] = {
+                "state": "idle",
+                "user": string(latest.get("UserName")) or None,
+            }
+            playing = [row for row in active if mapping(row.get("NowPlayingItem"))]
             recent = [
                 row
                 for row in playing
@@ -225,7 +267,7 @@ class Devices:
                     < date(row.get("LastPlaybackCheckIn"))
                     < wall_time - MAX_REPORT_AGE
                 )
-                or (row.get("PlayState") or {}).get("IsPaused") is True
+                or mapping(row.get("PlayState")).get("IsPaused") is True
             ]
             candidates = recent or playing
             if len(candidates) > 1:
@@ -235,7 +277,7 @@ class Devices:
                 continue
             session = candidates[0]
             item = session["NowPlayingItem"]
-            play = session.get("PlayState") or {}
+            play = mapping(session.get("PlayState"))
             state = (
                 "stale"
                 if not recent
@@ -245,8 +287,8 @@ class Devices:
             playback = media_details(item, play, session)
             reported_at = date(session.get("LastPlaybackCheckIn"))
             sample = (
-                session.get("Id"),
-                item.get("Id") or playback["title"],
+                string(session.get("Id")),
+                string(item.get("Id"), playback["title"]),
                 state,
                 reported_at or position,
             )
@@ -274,7 +316,7 @@ class Devices:
             reports[key] = (sample, anchor, position)
             current[key] = {
                 "state": state,
-                "user": session.get("UserName"),
+                "user": string(session.get("UserName")) or None,
                 "playback": playback,
                 "artwork": music_artwork(item),
                 "albumId": item_key(item.get("AlbumId"))

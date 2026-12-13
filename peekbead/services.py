@@ -5,8 +5,8 @@ from uuid import uuid4
 
 import httpx
 
-from .config import read_json, write_json
-from .jellyfin import http_url
+from .config import load, write_json
+from .network import http_url
 
 
 class Services:
@@ -15,14 +15,17 @@ class Services:
         self.changed = asyncio.Event()
         self.results = {}
         self.entries = {}
-        try:
-            for row in read_json(path).get("services", []):
-                self.entries[row["id"]] = {
-                    "name": row["name"],
-                    "url": http_url(row["url"]),
-                }
-        except (OSError, ValueError, KeyError, TypeError):
-            self.entries = {}
+        rows = load(path).get("services")
+        for row in rows if isinstance(rows, list) else []:
+            if not isinstance(row, dict):
+                continue
+            key, name = row.get("id"), row.get("name")
+            if not isinstance(key, str) or not isinstance(name, str):
+                continue
+            try:
+                self.entries[key] = {"name": name, "url": http_url(row.get("url"))}
+            except (TypeError, ValueError):
+                continue
 
     def snapshot(self):
         if self.demo:
@@ -58,7 +61,7 @@ class Services:
             for key, row in self.entries.items()
         ]
 
-    def change(self, payload: dict):
+    async def change(self, payload: dict):
         if self.demo:
             raise ValueError("Run the app in live mode to configure services.")
         entries = self.entries.copy()
@@ -86,6 +89,9 @@ class Services:
         )
         self.entries = entries
         self.changed.set()
+
+    def failed(self) -> None:
+        self.results = {key: {"status": "unavailable"} for key in self.entries}
 
     async def poll(self, publish):
         async def check(client, url):

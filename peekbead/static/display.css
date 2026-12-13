@@ -158,8 +158,9 @@ h3 { font-size: .9rem; margin-bottom: 8px; }
   transition: border-color .2s;
 }
 .footer-details { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.foot:has(.timeline:not([hidden])) .device-footer { max-width: 26%; }
-.foot:has(.timeline:not([hidden])) .footer-details { max-width: 46%; }
+.screen-footer { display: contents; }
+.screen-footer:has(.timeline:not([hidden])) .device-footer { max-width: 26%; }
+.screen-footer:has(.timeline:not([hidden])) .footer-details { max-width: 46%; }
 .stream-badge {
   color: color-mix(in srgb, var(--accent) 65%, var(--text));
   background: color-mix(in srgb, var(--accent) 5%, transparent);
@@ -311,13 +312,16 @@ main {
   letter-spacing: .16em;
   font-weight: 750;
 }
-.subtitle {
+.media-meta { display: grid; gap: 4px; grid-template-columns: minmax(0, 1fr); }
+.subtitle, .track-details {
   color: var(--muted);
-  font-size: clamp(1rem, 2.75vw, 1.4rem);
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.subtitle { font-size: clamp(1rem, 2.75vw, 1.4rem); }
+.track-details { font-size: clamp(.85rem, 2vw, 1rem); }
 .media .marquee {
   display: block;
   overflow: hidden;
@@ -341,7 +345,7 @@ main {
 .status { font-weight: 700; white-space: nowrap; font-size: .88rem; }
 .status[data-status="playing"], .status[data-status="reachable"] { color: var(--good); }
 .status[data-status="paused"], .status[data-status="stale"], .status[data-status="protected"] { color: var(--warn); }
-.status[data-status="error"], .status[data-status="unreachable"] { color: var(--bad); }
+.status[data-status="error"], .status[data-status="unreachable"], .status[data-status="unavailable"] { color: var(--bad); }
 progress {
   --track: color-mix(in srgb, var(--text) 16%, var(--bg));
   --fill: color-mix(in srgb, var(--text) 43%, var(--bg));
@@ -387,12 +391,12 @@ progress::-moz-progress-bar { background: var(--fill); border-radius: 8px; }
   bottom: -4px;
   background: var(--muted);
 }
-#footer-text, .device-names, .service-list strong, .managed-name {
+.footer-label, .device-names, .service-list strong, .managed-name {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.foot #footer-text, .foot #footer-status { font-size: .78rem; font-weight: 400; }
+.foot .footer-label, .foot .footer-status { font-size: .78rem; font-weight: 400; }
 dialog {
   width: min(630px, calc(100vw - 24px));
   max-height: calc(100dvh - 28px);
@@ -413,9 +417,11 @@ dialog::backdrop { background: rgb(0 0 0 / .58); }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
+.panel-heading h2 { flex: 1; min-width: 0; }
 .panel-scroll { padding: 14px 18px 18px; }
 .panel-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #rename-form .panel-actions { margin-top: 0; }
@@ -447,7 +453,27 @@ small { color: var(--muted); font-size: .8rem; }
 .swatch { border: 1px solid var(--line); background: var(--bg); border-radius: 50%; padding: 4px; flex: none; }
 .swatch::after { content: ""; display: block; background: var(--accent); width: 9px; height: 9px; border-radius: 50%; }
 .module-list button { text-align: left; padding-block: 10px; }
-.settings-footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.settings-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.settings-list li:has(> [hidden]) { display: none; }
+.settings-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 14px 18px;
+  text-align: left;
+}
+.settings-list button::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-block-start: 2px solid var(--muted);
+  border-inline-end: 2px solid var(--muted);
+  transform: rotate(45deg);
+}
 form, #setup-wait { display: grid; gap: 12px; justify-items: start; }
 .field { display: grid; gap: 5px; width: 100%; font-weight: 650; }
 .field input:not([type="range"]), .field select {
@@ -508,7 +534,7 @@ form, #setup-wait { display: grid; gap: 12px; justify-items: start; }
   .top, .foot { gap: 6px; }
   .footer-details { gap: 5px; }
   .foot .timeline { gap: 4px; font-size: .7rem; }
-  .foot #footer-text, .foot #footer-status { font-size: .72rem; }
+  .foot .footer-label, .foot .footer-status { font-size: .72rem; }
   .foot .stream-badge { gap: 4px; font-size: .7rem; }
   .foot .footer-icon { display: none; }
   .top .brand { display: none; }
