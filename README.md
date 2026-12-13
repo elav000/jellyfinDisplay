@@ -69,7 +69,7 @@ The [original spec](docs/Spec.md) records the initial design and acceptance chec
 
 ### Open PeekBead manually
 
-On the Pi’s desktop, open [http://127.0.0.1:8765](http://127.0.0.1:8765) in Chromium and press **F11** to enter fullscreen. You can stop here for manual use.
+On the Pi’s desktop, open [http://127.0.0.1:8765](http://127.0.0.1:8765) in Chromium. Press **F11** to toggle fullscreen, or open the **⋮** menu and tap the fullscreen icon beside **Zoom**. You can stop here for manual use.
 
 ### Check the service over SSH
 
@@ -82,7 +82,18 @@ curl -fsS http://127.0.0.1:8765/health
 
 The first command should print `active`. The second should return `{"ready":true}`. If either check fails, read the recent logs with `journalctl --user -u peekbead.service -n 50 --no-pager`.
 
-After updating PeekBead, run `uv sync --locked --python /usr/bin/python3` and `systemctl --user restart peekbead.service`.
+### Update PeekBead over SSH
+
+Run this from an SSH session on the Pi as the user who installed PeekBead.
+
+```sh
+cd ~/peekbead &&
+  git pull --ff-only &&
+  uv sync --locked --python /usr/bin/python3 &&
+  systemctl --user restart peekbead.service
+```
+
+Reload the PeekBead page in Chromium after the service restarts.
 
 ### Optional Chromium autostart
 
