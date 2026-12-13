@@ -43,9 +43,9 @@ Open **Modules → Services → Manage services**. Add a friendly name and an HT
 
 To add another built-in screen, add its data collection in the Python backend and expose a browser-safe snapshot through the shared WebSocket. Add the screen and its selector to the kiosk interface. The theme, settings dialog, connection handling, and footer are shared.
 
-## Run at boot on a Raspberry Pi 4
+## Install on a Raspberry Pi 4
 
-1. Install Raspberry Pi OS with the Desktop for a Pi 4. Connect the original 7-inch Touch Display to the Pi 4’s DSI **DISPLAY** connector. In **Preferences → Control Centre → Screens**, set the screen orientation for your enclosure and check that touch follows the picture at each corner. Set desktop autologin for the kiosk user and disable screen blanking if the display should stay visible. [Original Touch Display setup](https://www.raspberrypi.com/documentation/accessories/display.html) · [Raspberry Pi Chromium kiosk guide](https://www.raspberrypi.com/tutorials/how-to-use-a-raspberry-pi-in-kiosk-mode/)
+1. Install Raspberry Pi OS with the Desktop for a Pi 4. Connect the original 7-inch Touch Display to the Pi 4’s DSI **DISPLAY** connector. In **Preferences → Control Centre → Screens**, set the screen orientation for your enclosure and check that touch follows the picture at each corner. [Original Touch Display setup](https://www.raspberrypi.com/documentation/accessories/display.html)
 2. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). If Chromium or curl are missing, install them with `sudo apt install chromium curl`. Run the following as the same user that logs into the desktop.
 
    ```sh
@@ -57,15 +57,32 @@ To add another built-in screen, add its data collection in the Python backend an
    systemctl --user enable --now peekbead.service
    ```
 
-3. Add the following line to `~/.config/labwc/autostart`. The launcher waits for the local backend before starting Chromium.
+### Open PeekBead manually
 
-   ```sh
-   "$HOME/peekbead/deploy/launch-kiosk.sh" &
-   ```
+On the Pi’s desktop, open [http://127.0.0.1:8765](http://127.0.0.1:8765) in Chromium and press **F11** to enter fullscreen. You can stop here for manual use.
 
-4. Log out and back in or reboot. The screen should open to Jellyfin setup. Check that the kiosk fills the screen, the touch targets register, and the display recovers when the network reconnects. The last module choice is saved in Chromium’s kiosk profile.
+### Check the service over SSH
 
-Check backend logs with `journalctl --user -u peekbead.service -e`. After updating the project, run `uv sync --locked --python /usr/bin/python3` and `systemctl --user restart peekbead.service`. To exit Chromium for troubleshooting, use Alt+F4 with a keyboard. To stop it launching next login, remove the kiosk line from `~/.config/labwc/autostart`.
+Run these commands on the Pi as the user who installed the service.
+
+```sh
+systemctl --user is-active peekbead.service
+curl -fsS http://127.0.0.1:8765/health
+```
+
+The first command should print `active`. The second should return `{"ready":true}`. If either check fails, read the recent logs with `journalctl --user -u peekbead.service -n 50 --no-pager`.
+
+After updating PeekBead, run `uv sync --locked --python /usr/bin/python3` and `systemctl --user restart peekbead.service`.
+
+### Optional Chromium autostart
+
+Use this section if you want Chromium to open PeekBead in kiosk mode automatically when the Labwc desktop session starts. Add this line to `~/.config/labwc/autostart`.
+
+```sh
+"$HOME/peekbead/deploy/launch-kiosk.sh" &
+```
+
+The launcher waits for PeekBead before opening Chromium. Log out and back in to try it. Enable desktop autologin if you want the display to open after a reboot without signing in. Press **Alt+F4** to exit Chromium. Remove the autostart line to return to manual use. [Raspberry Pi Chromium kiosk guide](https://www.raspberrypi.com/tutorials/how-to-use-a-raspberry-pi-in-kiosk-mode/)
 
 ## Credits
 
