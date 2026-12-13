@@ -1,0 +1,120 @@
+{
+  "title": "PeekBead architecture",
+  "flow": {
+    "nodes": [
+      {
+        "id": "native",
+        "label": "Native display",
+        "detail": "Slint + Rust. Hosts the service by default or attaches with --connect.",
+        "tone": "blue"
+      },
+      {
+        "id": "browser",
+        "label": "Browser display",
+        "detail": "HTML, CSS and JavaScript served by the Rust backend.",
+        "tone": "blue"
+      },
+      {
+        "id": "server",
+        "label": "Rust backend",
+        "detail": "Axum + Tokio at 127.0.0.1:8765. Handles commands, serves artwork and pushes display state.",
+        "tone": "violet"
+      },
+      {
+        "id": "jellyfin-worker",
+        "label": "Jellyfin playback",
+        "detail": "Polls every 4 s while viewed. Refreshes immediately after a playback command.",
+        "tone": "orange"
+      },
+      {
+        "id": "services-worker",
+        "label": "Services checks",
+        "detail": "Checks configured HTTP endpoints every 30 s.",
+        "tone": "green"
+      },
+      {
+        "id": "weather-worker",
+        "label": "Weather",
+        "detail": "Searches for cities and polls weather when a location is saved.",
+        "tone": "blue"
+      },
+      {
+        "id": "settings",
+        "label": "Local settings",
+        "detail": "Preferences and Jellyfin token in ~/.config/peekbead/. Token file uses mode 0600.",
+        "tone": "gray"
+      },
+      {
+        "id": "jellyfin",
+        "label": "Jellyfin server",
+        "kind": "end",
+        "tone": "orange"
+      },
+      {
+        "id": "http-endpoints",
+        "label": "Home HTTP endpoints",
+        "kind": "end",
+        "tone": "green"
+      },
+      {
+        "id": "open-meteo",
+        "label": "Open-Meteo",
+        "kind": "end",
+        "tone": "blue"
+      }
+    ],
+    "edges": [
+      {
+        "id": "native-connect",
+        "from": "native",
+        "to": "server",
+        "label": "HTTP + WebSocket"
+      },
+      {
+        "id": "browser-connect",
+        "from": "browser",
+        "to": "server",
+        "label": "HTTP + WebSocket"
+      },
+      {
+        "id": "playback",
+        "from": "server",
+        "to": "jellyfin-worker"
+      },
+      {
+        "id": "checks",
+        "from": "server",
+        "to": "services-worker"
+      },
+      {
+        "id": "weather",
+        "from": "server",
+        "to": "weather-worker"
+      },
+      {
+        "id": "persistence",
+        "from": "server",
+        "to": "settings",
+        "label": "Read and save"
+      },
+      {
+        "id": "jellyfin-api",
+        "from": "jellyfin-worker",
+        "to": "jellyfin",
+        "label": "Quick Connect, sessions, artwork and controls"
+      },
+      {
+        "id": "health-requests",
+        "from": "services-worker",
+        "to": "http-endpoints",
+        "label": "Health requests"
+      },
+      {
+        "id": "weather-requests",
+        "from": "weather-worker",
+        "to": "open-meteo",
+        "label": "City search and forecast"
+      }
+    ]
+  }
+}
